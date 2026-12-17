@@ -1,0 +1,13 @@
+torch
+torchvision
+av
+numpy
+opencv-python-headless
+scipy
+scikit-image
+tqdm
+matplotlib
+pandas
+pillow
+yt-dlp
+onnx

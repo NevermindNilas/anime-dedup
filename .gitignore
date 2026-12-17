@@ -1,0 +1,8 @@
+data/raw/
+data/seg/
+data/tiers/
+data/cache/
+runs/
+__pycache__/
+*.pyc
+*.log
