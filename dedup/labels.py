@@ -23,7 +23,7 @@ def strengths(z) -> dict:
 #   duplicate  when its effective strength is below T_LO,
 #   changed    when above T_HI,
 #   undecided  in between (excluded from training losses and from scoring).
-T_LO, T_HI = 0.75, 2.0
+T_LO, T_HI = 0.75, 2.5
 K_LF = 3.0      # a coherent shift over a 64x64 area counts 3x (fades / global brightness steps)
 K_CHROMA = 0.8  # chroma-only change
 
@@ -34,7 +34,15 @@ def cell_maps(z) -> np.ndarray:
     r16 = F.avg_pool2d(c8, 2, 1).clamp_min(0).sqrt()
     loc = F.max_pool2d(r16, 3, 2, 1)
     h, w = loc.shape[-2:]
-    lf = F.interpolate(torch.from_numpy(z["lf"]).float()[:, None].clamp_min(0).sqrt(), size=(h, w), mode="bilinear", align_corners=False)
+    # lf windows are 64 px at stride 32: window i covers pixels [32i, 32i+64), i.e. cells 2i..2i+3.
+    # Each cell takes the largest of the windows that contain it (i = y//2 and y//2 - 1, same in x).
+    lf0 = torch.from_numpy(z["lf"]).float()[:, None].clamp_min(0).sqrt()
+    up = lf0.repeat_interleave(2, 2).repeat_interleave(2, 3)
+    up = F.pad(up, (0, max(0, w - up.shape[-1]), 0, max(0, h - up.shape[-2])), mode="replicate")[..., :h, :w]
+    sh = F.pad(up, (2, 0, 2, 0), mode="replicate")[..., :h, :w]
+    shy = F.pad(up, (0, 0, 2, 0), mode="replicate")[..., :h, :w]
+    shx = F.pad(up, (2, 0, 0, 0), mode="replicate")[..., :h, :w]
+    lf = torch.maximum(torch.maximum(up, sh), torch.maximum(shy, shx))
     cc = torch.from_numpy(z["cc16"]).float()[:, None].clamp_min(0).sqrt()
     cc = F.max_pool2d(cc, 3, 1, 1)[..., :h, :w]
     if cc.shape[-2:] != (h, w):

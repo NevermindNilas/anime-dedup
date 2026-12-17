@@ -15,7 +15,7 @@ ap.add_argument("--iters", type=float, default=8e6, help="total training samples
 ap.add_argument("--lr", type=float, default=4e-3); ap.add_argument("--wd", type=float, default=1e-2)
 ap.add_argument("--pool", type=int, default=5, help="shards resident in VRAM"); ap.add_argument("--refresh", type=int, default=2, help="shards swapped per slice")
 ap.add_argument("--width", default="16,24,48,96"); ap.add_argument("--blocks", default="1,1,1"); ap.add_argument("--cell_w", type=float, default=0.5)
-ap.add_argument("--crop", type=int, default=224); ap.add_argument("--compile", type=int, default=1); ap.add_argument("--init", default="")
+ap.add_argument("--crop", type=int, default=224); ap.add_argument("--compile", type=int, default=0); ap.add_argument("--init", default="")
 ap.add_argument("--evals", type=int, default=10); ap.add_argument("--seed", type=int, default=0)
 args = ap.parse_args()
 run = Path("runs") / args.name; run.mkdir(parents=True, exist_ok=True); json.dump(vars(args), open(run / "args.json", "w"))
@@ -97,14 +97,18 @@ def validate():
     out["best_min"], out["best_t"] = float(best[0]), float(best[1])
     return out
 
+ring = torch.zeros(args.crop // 16, args.crop // 16, dtype=torch.bool, device=dev); ring[1:-1, 1:-1] = True
 model.train(); t0 = time.time(); busy = 0.0; ema = {}; eval_at = {int(steps * (i + 1) / args.evals) for i in range(args.evals)}
 tb = time.time()
 for step in range(1, steps + 1):
     if sl.expired():
         busy += time.time() - tb; sl.release(); sl.acquire(); upload(args.refresh); tb = time.time()
     a, b, e = sample(args.bs)
-    cs = e.flatten(1).amax(1); y = (cs > T_HI).float(); valid = (cs > T_HI) | (cs < T_LO)
-    yc = (e > T_HI).float(); vc = (e > T_HI) | (e < T_LO)
+    # label cells are dilated by 8 px, so the outer ring can be marked by a change just outside the crop:
+    # the crop label uses interior cells for "changed", all cells for "duplicate"; the ring is not supervised.
+    cs = e.flatten(1).amax(1); ci = e[:, 1:-1, 1:-1].flatten(1).amax(1)
+    y = (ci > T_HI).float(); valid = (ci > T_HI) | (cs < T_LO)
+    yc = (e > T_HI).float(); vc = ((e > T_HI) | (e < T_LO)) & ring
     with torch.autocast("cuda", dtype=torch.float16):
         logit, cell = fwd(a, b)
     logit = logit.float(); cell = cell.float().squeeze(1)

@@ -21,7 +21,8 @@ def segment_list(split: str) -> list[Path]:
     vids = json.load(open(ROOT / "meta/videos.json"))
     out = []
     for v in vids:
-        if v["split"] != split:
+        film = v.get("era") == "pre2000"     # film-sourced shows (grain + gate weave on every frame) are kept apart
+        if (split == "film") != film or (split != "film" and v["split"] != split):
             continue
         for s in sorted((ROOT / "seg" / v["id"]).glob("s*")):
             if (s / "consensus.npz").exists():
@@ -107,7 +108,9 @@ class PairCrops(IterableDataset):
             rd = Reader(f, t0 if flag == -1 else None, start)
         except Exception:
             return
-        hist = []  # recent frames (n, tensor) forming a duplicate run ending at the previous frame
+        # run: frames of the current strict duplicate run (every step between neighbours < T_LO/2), ending at the
+        # previous frame; steps[k] is the strength map of the step run[k] -> run[k+1].
+        run, steps = [], []
         prev = None
         C = self.crop
         try:
@@ -118,29 +121,34 @@ class PairCrops(IterableDataset):
                     break
                 if n > last:
                     break
-                if prev is not None and n == prev[0] + 1 and n in pos:
-                    cm = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))     # (3,h,w)
-                    E = effective(cm)
-                    s = float(E.max())
-                    if s >= T_LO:
-                        hist = []
-                    a_n, a = prev
-                    if s < T_LO * 0.5 and hist and rng.random() < self.p_far:
-                        # reference further back inside a strict duplicate run
-                        j = rng.randrange(len(hist))
-                        a_n, a = hist[j][0], hist[j][1]
-                        E = E + sum(h[2] for h in hist[j + 1:]) if j + 1 < len(hist) else E
-                    keep = 1.0
-                    if s > 12:
-                        keep = self.p_strong
-                    elif T_LO <= s <= T_HI:
-                        keep = self.p_undecided
-                    if rng.random() < keep:
-                        for _ in range(self.n_crops):
-                            yield self._crop(rng, a, x, E, C, seg, f, n, a_n)
-                    if s < T_LO * 0.5:
-                        hist.append((prev[0], prev[1], E))
-                        hist = hist[-4:]
+                if prev is None or n != prev[0] + 1 or n not in pos:
+                    run, steps = [(n, x)], []
+                    prev = (n, x)
+                    continue
+                cm = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))     # (3,h,w)
+                E = effective(cm)
+                s = float(E.max())
+                strict = s < T_LO * 0.5
+                a_n, a = prev
+                Ep = E
+                if strict and len(run) > 1 and rng.random() < self.p_far:
+                    # reference further back inside the strict duplicate run: label = sum of all steps in between
+                    j = rng.randrange(len(run) - 1)
+                    a_n, a = run[j]
+                    Ep = E + sum(steps[j:])
+                keep = 1.0
+                if s > 12:
+                    keep = self.p_strong
+                elif T_LO <= s <= T_HI:
+                    keep = self.p_undecided
+                if rng.random() < keep:
+                    for _ in range(self.n_crops):
+                        yield self._crop(rng, a, x, Ep, C, seg, f, n, a_n)
+                if strict:
+                    run.append((n, x)); steps.append(E)
+                    run, steps = run[-5:], steps[-4:]
+                else:
+                    run, steps = [(n, x)], []
                 prev = (n, x)
         finally:
             rd.close()
