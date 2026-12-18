@@ -78,7 +78,7 @@ class Reader:
         t = max((start - self.off) / self.fps - 0.05, 0)
         try:
             self.c.seek(int(t / self.tb), stream=s, backward=True, any_frame=False)
-        except av.AVError:
+        except Exception:
             pass
         self.it = self.c.decode(s)
         self.start = start
@@ -129,7 +129,7 @@ class PairCrops(IterableDataset):
             for _ in range(self.run + 1):
                 try:
                     n, x = next(rd)
-                except (StopIteration, av.AVError):
+                except Exception:
                     break
                 if n > last:
                     break
@@ -231,7 +231,7 @@ class PairFrames(PairCrops):
             for _ in range(self.run + 1 + WARM):
                 try:
                     n, x = next(rd)
-                except (StopIteration, av.AVError):
+                except Exception:
                     break
                 if n > last:
                     break

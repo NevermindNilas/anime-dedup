@@ -62,6 +62,7 @@ def wait_free(poll: float = 0.5, verbose: bool = False) -> float:
 GG = "/mnt/e/TAS-Kernels/build/rife/opt2/gg.sh"
 HOLD = "/mnt/e/TAS-Kernels/build/gpu.hold-anime-dedup"
 SLICE_S = 30.0
+YIELD_S = 1.5
 
 
 class Slice:
@@ -74,6 +75,7 @@ class Slice:
         self.t = 0.0
         self.waited = 0.0
         self.enabled = os.path.isdir(os.path.dirname(LOCK))
+        self.released_at = 0.0
 
     @staticmethod
     def _alive(pid: int) -> bool:
@@ -114,6 +116,11 @@ class Slice:
         t = time.time()
         self._install_handlers()
         if self.enabled:
+            # Waiters in gpurun.sh poll for a missing gpu.lock once a second and leave no ticket while they do,
+            # so re-taking the lock right after a release would starve them: stay out for YIELD_S first.
+            gap = YIELD_S - (time.time() - self.released_at)
+            if gap > 0:
+                time.sleep(gap)
             while os.path.exists(HOLD):
                 time.sleep(2)
             while os.path.exists(LOCK):
@@ -179,6 +186,7 @@ class Slice:
             except OSError:
                 pass
             self.held = False
+            self.released_at = time.time()
         for fd in reversed(self.fds):
             try:
                 fcntl.flock(fd, fcntl.LOCK_UN)

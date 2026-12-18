@@ -215,7 +215,7 @@ def phash_dist(a, b, hash_size=8, highfreq=4):
     n = hash_size * highfreq
     D = _dct_matrix(n, a.device)
     def h(x):
-        g = F.interpolate(_luma(x), size=(n, n), mode="bilinear", antialias=True, align_corners=False)[0, 0]
+        g = F.adaptive_avg_pool2d(_luma(x), (n, n))[0, 0]            # area filter (GPU antialiased resize cannot shrink this far)
         c = (D @ g @ D.T)[:hash_size, :hash_size]
         return c > c.median()
     return int((h(a) != h(b)).sum().item())
@@ -223,7 +223,7 @@ def phash_dist(a, b, hash_size=8, highfreq=4):
 
 def dhash_dist(a, b, hash_size=8):
     def h(x):
-        g = F.interpolate(_luma(x), size=(hash_size, hash_size + 1), mode="bilinear", antialias=True, align_corners=False)[0, 0]
+        g = F.adaptive_avg_pool2d(_luma(x), (hash_size, hash_size + 1))[0, 0]
         return g[:, 1:] > g[:, :-1]
     return int((h(a) != h(b)).sum().item())
 

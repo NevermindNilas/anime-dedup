@@ -78,7 +78,7 @@ class State:
         res, pos = self.res, self.pos; wa, wb = [], []
         for n, u8 in fr:
             full = u8.to(dev).permute(2, 0, 1)[None].float()
-            work = to_work(full).round_().clamp_(0, 255).div_(255) if args.baselines else full / 255   # model-only runs get work-res frames
+            work = to_work(full).round().clamp(0, 255) / 255 if args.baselines else full / 255   # model-only runs get work-res frames; never in-place: to_work may return its input
             yl = (0.299 * work[0, 0] + 0.587 * work[0, 1] + 0.114 * work[0, 2]) * 255
             prev = self.prev
             if prev is not None and n == prev[0] + 1 and n in pos:

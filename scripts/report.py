@@ -20,14 +20,24 @@ def strength_of(vid, seg, n):
         idx, m = load_strength(Path('data/seg') / vid / seg); _SC[key] = dict(zip(idx.tolist(), np.asarray(m, dtype=np.float32).reshape(len(idx), -1).max(1)))
     d = _SC[key]; return np.array([d[int(x)] for x in n], np.float32)
 
-def load(tag):
-    D = {}
-    for f in sorted(glob.glob(f"data/scores/{tag}/*.npz")):
-        vid, seg, enc = Path(f).stem.split(".", 2); z = np.load(f); t = ENC2TIER.get(enc)
+def load(tags):
+    """tags: comma-separated score tags; files with the same name are merged (same pairs required)."""
+    tags = tags.split(","); D = {}
+    for f in sorted(glob.glob(f"data/scores/{tags[0]}/*.npz")):
+        vid, seg, enc = Path(f).stem.split(".", 2); t = ENC2TIER.get(enc)
         if t is None: continue
-        for k in z.files:
+        z = dict(np.load(f)); ok = True
+        for other in tags[1:]:
+            g = Path(f"data/scores/{other}") / Path(f).name
+            if not g.exists(): ok = False; break
+            y = np.load(g)
+            if len(y["n"]) != len(z["n"]) or (y["n"] != z["n"]).any(): ok = False; break
+            for k in y.files:
+                if k not in z: z[k] = y[k]
+        if not ok: continue
+        for k, v in z.items():
             if k in ("n", "master"): continue
-            D.setdefault(t, {}).setdefault(k, []).append(z[k])
+            D.setdefault(t, {}).setdefault(k, []).append(v)
     return {t: {k: np.concatenate(v) for k, v in d.items()} for t, d in D.items()}
 
 def is_dup(name, score, thr=None):
