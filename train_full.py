@@ -19,6 +19,7 @@ ap.add_argument("--iters", type=float, default=1.5e6, help="total training frame
 ap.add_argument("--lr", type=float, default=2e-3); ap.add_argument("--wd", type=float, default=1e-2)
 ap.add_argument("--pool_gb", type=float, default=9.0); ap.add_argument("--min_fill", type=int, default=600); ap.add_argument("--workers", type=int, default=8)
 ap.add_argument("--width", default="16,32,64,128"); ap.add_argument("--blocks", default="1,2,2"); ap.add_argument("--cell_w", type=float, default=0.5)
+ap.add_argument("--recal", type=int, default=800, help="batches for the final BatchNorm recalibration"); ap.add_argument("--recal_fill", type=int, default=3000)
 ap.add_argument("--init", default=""); ap.add_argument("--evals", type=int, default=10); ap.add_argument("--seed", type=int, default=0)
 args = ap.parse_args()
 run = Path("runs") / args.name; run.mkdir(parents=True, exist_ok=True); json.dump(vars(args), open(run / "args.json", "w"))
@@ -118,7 +119,7 @@ for s in host:
 received = len(host); del host
 steps = int(args.iters / args.bs)
 opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.wd, fused=True)
-sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.05, anneal_strategy="cos")
+sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=max(steps, 2), pct_start=0.05, anneal_strategy="cos")
 scaler = torch.amp.GradScaler("cuda")
 model.train(); busy = 0.0; ema = {}; eval_at = {int(steps * (i + 1) / args.evals) for i in range(args.evals)}; tb = time.time()
 for step in range(1, steps + 1):
@@ -147,5 +148,27 @@ for step in range(1, steps + 1):
     if step in eval_at:
         v = validate(); print(f"VAL step {step} {json.dumps(v)}", flush=True)
         torch.save(dict(model=model.state_dict(), args=vars(args), step=step, val=v), run / "last.pt")
+# ---- final BatchNorm recalibration ---------------------------------------------------------------------
+# Each batch holds frames of a single size, so the running statistics left by training follow the last few
+# batches. Recompute them as a plain average over many batches drawn from all pools.
+@torch.no_grad()
+def recalibrate_bn(n):
+    bns = [m for m in model.modules() if isinstance(m, torch.nn.BatchNorm2d)]
+    for m in bns: m.reset_running_stats(); m.momentum = None
+    model.train()
+    for i in range(n):
+        if sl.expired(): sl.release(); sl.acquire()
+        if i % 20 == 0: drain(64)
+        a, b, _ = sample(args.bs)
+        with torch.autocast("cuda", dtype=torch.float16): model(a, b)
+    for m in bns: m.momentum = 0.1
+if args.recal:
+    while sum(p.n for p in pools.values()) < args.recal_fill:
+        sl.release()
+        while inbox.qsize() < 128: time.sleep(0.5)
+        sl.acquire(); drain(256)
+    recalibrate_bn(args.recal)
+    v = validate(); print(f"VAL recalibrated {json.dumps(v)}", flush=True)
+    torch.save(dict(model=model.state_dict(), args=vars(args), step=steps, val=v), run / "final.pt")
 sl.release()
 print("done wall", time.time() - t0, flush=True)

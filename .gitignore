@@ -3,6 +3,8 @@ data/seg/
 data/tiers/
 data/cache/
 runs/
+runs_*.log
+data/scores/
 __pycache__/
 *.pyc
 *.log

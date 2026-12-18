@@ -20,6 +20,7 @@ from dedup.video import to_work, to_work_u8
 ap = argparse.ArgumentParser()
 ap.add_argument("--split", default="test"); ap.add_argument("--tag", required=True); ap.add_argument("--model", default=""); ap.add_argument("--baselines", action="store_true")
 ap.add_argument("--window", type=int, default=0, help="pairs per encode (0 = whole segment)"); ap.add_argument("--encodes", default=""); ap.add_argument("--per_tier", type=int, default=0)
+ap.add_argument("--chain", action="store_true", help="also score against the last kept frame (how the detector runs in a pipeline)")
 ap.add_argument("--decoders", type=int, default=4); ap.add_argument("--hold", type=int, default=12, help="frame chunks buffered in RAM before a GPU slice")
 args = ap.parse_args()
 out = Path("data/scores") / args.tag; out.mkdir(parents=True, exist_ok=True)
@@ -71,7 +72,7 @@ class State:
         self.it = it; seg = it[0]
         self.idx, self.cells = load_strength(seg); self.pos = {int(n): k for k, n in enumerate(self.idx)}
         self.res = dict(n=[], logit=[], **{k: [] for k in (BASELINES if args.baselines else {})})
-        self.prev = None; self.ea = EncodeAware(); self.st = []
+        self.prev = None; self.ea = EncodeAware(); self.st = []; self.ref = None; self.chain = []
 
     @torch.no_grad()
     def feed(self, fr):
@@ -89,8 +90,14 @@ class State:
                 if args.baselines:
                     for k, (fn, _, _) in BASELINES.items(): res[k].append(fn(prev[1], full))
                 if model is not None: wa.append(prev[2]); wb.append(work)
+                if args.chain and model is not None:
+                    if self.ref is None: self.ref = prev[2]
+                    with torch.autocast("cuda", dtype=torch.float16):
+                        cl = model(self.ref.contiguous(memory_format=torch.channels_last), work.contiguous(memory_format=torch.channels_last))[0].float().item()
+                    self.chain.append(cl)
+                    if cl > 0: self.ref = work
             else:
-                self.ea.reset()
+                self.ea.reset(); self.ref = None
             self.prev = (n, full if args.baselines else None, work, yl)
         for i in range(0, len(wa), 32):
             with torch.autocast("cuda", dtype=torch.float16):
@@ -101,6 +108,7 @@ class State:
         res = self.res; ns = np.array(res["n"]); k = np.array([self.pos[int(n)] for n in ns], dtype=int)
         E0 = np.asarray(self.cells[k], dtype=np.float32).reshape(len(k), -1).max(1) if len(k) else np.zeros(0)
         st = torch.stack(self.st).float().cpu().numpy() if self.st else np.zeros(0, np.float32)
+        if self.chain: res["chain"] = self.chain
         np.savez(self.it[5], n=ns, strength=st, master=E0, **{kk: np.array(v, np.float32) for kk, v in res.items() if kk != "n" and len(v)})
 
 sl = Slice(); done = 0; t00 = time.time(); gpu_t = 0.0

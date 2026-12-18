@@ -24,6 +24,8 @@ def to_work(rgb: torch.Tensor) -> torch.Tensor:
     hh, ww = work_size(h, w)
     if (hh, ww) == (h, w):
         return rgb
+    if h % hh == 0 and w % ww == 0 and h // hh == w // ww:
+        return F.avg_pool2d(rgb, h // hh)          # same box filter as mode="area", several times faster
     return F.interpolate(rgb, size=(hh, ww), mode="area")
 
 

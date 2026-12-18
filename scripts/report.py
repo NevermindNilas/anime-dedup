@@ -41,7 +41,7 @@ def load(tags):
     return {t: {k: np.concatenate(v) for k, v in d.items()} for t, d in D.items()}
 
 def is_dup(name, score, thr=None):
-    if name == "logit": return score <= (0.0 if thr is None else thr)
+    if name in ("logit", "chain"): return score <= (0.0 if thr is None else thr)
     fn, d, direction = BASELINES[name]; thr = d if thr is None else thr
     return score <= thr if direction == "le" else score >= thr
 
@@ -63,7 +63,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("tag"); ap.add_argument("--tune"
 a = ap.parse_args()
 T = load(a.tag); V = load(a.tune) if a.tune else None
 tiers = [t for t in TIER if t in T]
-names = sorted({k for t in T for k in T[t] if k not in ("strength", "master")}, key=lambda k: (k != "logit", k))
+names = sorted({k for t in T for k in T[t] if k not in ("strength", "master")}, key=lambda k: (k not in ("logit", "chain"), k))
 print("pairs per tier:", {t: (int((T[t]["strength"] > T_HI).sum()), int((T[t]["strength"] < T_LO).sum()), int(((T[t]["strength"] >= T_LO) & (T[t]["strength"] <= T_HI)).sum())) for t in tiers}, "(changed, duplicate, undecided)")
 rows = []
 for mode in (["default"] + (["tuned"] if V else [])):
@@ -80,6 +80,6 @@ for mode in (["default"] + (["tuned"] if V else [])):
             k, d = kd(is_dup(n, T[t][n], thr), T[t]["strength"]); cells.append(f"{100 * k:6.2f} /{100 * d:6.2f}")
             if t != "verylow": worst = min(worst, k, d)
             rows.append(dict(method=n, mode=mode, tier=t, keep=k, dup=d, thr=thr))
-        label = "DedupNet (ours)" if n == "logit" else n
+        label = "DedupNet (ours)" if n == "logit" else "DedupNet, last-kept ref" if n == "chain" else n
         print(f"{label:24s}" + "".join(f"{c:>16s}" for c in cells) + f"{100 * worst:8.2f}  {'' if thr is None else f'{thr:.4g}'}")
 if a.json: json.dump(rows, open(a.json, "w"))
