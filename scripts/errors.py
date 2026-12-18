@@ -19,8 +19,7 @@ a = ap.parse_args()
 rows = []; tot = {}
 for f in sorted(glob.glob(f"data/scores/{a.tag}/*.npz")):
     vid, seg, enc = Path(f).stem.split(".", 2); z = np.load(f); t = ENC2TIER.get(enc, "?")
-    idx_, m_ = load_strength(Path('data/seg') / vid / seg); d_ = dict(zip(idx_.tolist(), np.asarray(m_, dtype=np.float32).reshape(len(idx_), -1).max(1)))
-    s, lg = np.array([d_[int(x)] for x in z["n"]], np.float32), z["logit"]
+    s, lg = z["strength"], z["logit"]
     c = tot.setdefault(t, np.zeros(4, int)); c += [int((s > T_HI).sum()), int(((s > T_HI) & (lg <= 0)).sum()), int((s < T_LO).sum()), int(((s < T_LO) & (lg > 0)).sum())]
     for n, si, li in zip(z["n"], s, lg):
         if si > T_HI and li <= 0: rows.append(("miss", t, vid, seg, enc, int(n), float(si), float(li)))

@@ -26,8 +26,8 @@ def load(tag):
         vid, seg, enc = Path(f).stem.split(".", 2); z = np.load(f); t = ENC2TIER.get(enc)
         if t is None: continue
         for k in z.files:
-            if k == "n": continue
-            D.setdefault(t, {}).setdefault(k, []).append(strength_of(vid, seg, z["n"]) if k == "strength" else z[k])
+            if k in ("n", "master"): continue
+            D.setdefault(t, {}).setdefault(k, []).append(z[k])
     return {t: {k: np.concatenate(v) for k, v in d.items()} for t, d in D.items()}
 
 def is_dup(name, score, thr=None):
@@ -53,7 +53,7 @@ ap = argparse.ArgumentParser(); ap.add_argument("tag"); ap.add_argument("--tune"
 a = ap.parse_args()
 T = load(a.tag); V = load(a.tune) if a.tune else None
 tiers = [t for t in TIER if t in T]
-names = sorted({k for t in T for k in T[t] if k != "strength"}, key=lambda k: (k != "logit", k))
+names = sorted({k for t in T for k in T[t] if k not in ("strength", "master")}, key=lambda k: (k != "logit", k))
 print("pairs per tier:", {t: (int((T[t]["strength"] > T_HI).sum()), int((T[t]["strength"] < T_LO).sum()), int(((T[t]["strength"] >= T_LO) & (T[t]["strength"] <= T_HI)).sum())) for t in tiers}, "(changed, duplicate, undecided)")
 rows = []
 for mode in (["default"] + (["tuned"] if V else [])):

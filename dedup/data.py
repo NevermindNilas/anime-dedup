@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import IterableDataset, get_worker_info
 
-from .labels import cell_maps, effective, final_maps, T_LO, T_HI
+from .labels import cell_maps, effective, final_maps, T_LO, T_HI, EncodeAware, encode_rms, to_grid, luma_u8
 from .video import to_work_u8, stream_fps
 
 ROOT = Path("/mnt/e/anime-dedup/data")
@@ -219,25 +219,36 @@ class PairFrames(PairCrops):
         first, last = int(idx[0]) - 1, int(idx[-1])
         start = rng.randint(first, max(first, last - self.run))
         pos = {int(n): k for k, n in enumerate(idx)}
+        WARM = 3                                   # extra leading pairs that only feed the encode-aware state
         try:
-            rd = Reader(f, t0 if flag == -1 else None, start)
+            rd = Reader(f, t0 if flag == -1 else None, max(first, start - WARM))
         except Exception:
             return
         run, steps = [], []
         prev = None
+        ea = EncodeAware()
         try:
-            for _ in range(self.run + 1):
+            for _ in range(self.run + 1 + WARM):
                 try:
                     n, x = next(rd)
                 except (StopIteration, av.AVError):
                     break
                 if n > last:
                     break
+                y = luma_u8(x)
                 if prev is None or n != prev[0] + 1 or n not in pos:
                     run, steps = [(n, x)], []
-                    prev = (n, x)
+                    prev = (n, x, y)
+                    ea.reset()
                     continue
-                E = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))
+                H, W = x.shape[-2:]
+                gh, gw = -(-H // 16), -(-W // 16)
+                M = to_grid(torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32)), gh, gw)
+                E = ea.step(M, encode_rms(prev[2], y, gh, gw))
+                if n <= start:
+                    run, steps = [(n, x)], []
+                    prev = (n, x, y)
+                    continue
                 s = float(E.max())
                 strict = s < 0.2
                 a = prev[1]
@@ -248,16 +259,12 @@ class PairFrames(PairCrops):
                     Ep = E + sum(steps[j:])
                 keep = self.p_dup if s < T_LO else self.p_undecided if s <= T_HI else self.p_weak if s < 8 else self.p_strong
                 if rng.random() < keep:
-                    H, W = x.shape[-2:]
-                    gh, gw = -(-H // 16), -(-W // 16)
-                    if tuple(Ep.shape) != (gh, gw):
-                        Ep = F.adaptive_max_pool2d(Ep[None, None], (gh, gw))[0, 0] if Ep.shape[0] >= gh else F.interpolate(Ep[None, None], size=(gh, gw), mode="nearest")[0, 0]
                     yield dict(a=a, b=x, e=Ep.to(torch.float16))
                 if strict:
                     run.append((n, x)); steps.append(E)
                     run, steps = run[-5:], steps[-4:]
                 else:
                     run, steps = [(n, x)], []
-                prev = (n, x)
+                prev = (n, x, y)
         finally:
             rd.close()

@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dedup.data import segment_list, load_strength, encodes_of, Reader
-from dedup.labels import effective, T_LO, T_HI
+from dedup.labels import T_LO, T_HI, EncodeAware, encode_rms, to_grid, luma_u8
+import torch
 
 split, out = sys.argv[1], Path(sys.argv[2]); per = int(sys.argv[3]) if len(sys.argv) > 3 else 16; nenc = int(sys.argv[4]) if len(sys.argv) > 4 else 4
 out.mkdir(parents=True, exist_ok=True); rng = random.Random(7)
@@ -22,13 +23,18 @@ for seg in segment_list(split):
         start = rng.randint(int(idx[0]) - 1, max(int(idx[0]) - 1, int(idx[-1]) - 3 * per))
         try: rd = Reader(enc, t0 if flag == -1 else None, start, threads=2)
         except Exception as e: print("skip", enc, e); continue
-        prev = None; cand = []
-        for _ in range(3 * per + 1):
+        prev = None; cand = []; ea = EncodeAware()
+        for _ in range(3 * per + 4):
             try: n, x = next(rd)
             except Exception: break
-            if prev is not None and n == prev[0] + 1 and n in pos: cand.append((prev[1], x, float(S[pos[n]]), n))
-            prev = (n, x)
+            y = luma_u8(x)
+            if prev is not None and n == prev[0] + 1 and n in pos:
+                gh, gw = -(-x.shape[-2] // 16), -(-x.shape[-1] // 16)
+                st = float(ea.step(to_grid(torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32)), gh, gw), encode_rms(prev[2], y, gh, gw)).max())
+                cand.append((prev[1], x, st, n))
+            prev = (n, x, y)
         rd.close()
+        cand = cand[3:]                         # the first pairs only warm up the encode-aware state
         if not cand: continue
         w = [3.0 if c[2] < T_LO else 2.0 if c[2] < 6 else 1.0 for c in cand]
         pick = set()

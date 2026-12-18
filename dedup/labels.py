@@ -94,3 +94,68 @@ def final_maps(cells: np.ndarray, idx: np.ndarray) -> np.ndarray:
         out[k] = torch.where(und, torch.maximum(E[k], torch.full_like(E[k], 0.5 * (T_LO + T_HI))), torch.where(E[k] <= T_HI, drift, E[k]))
         hist.append(E[k])
     return out.numpy().astype(np.float16)
+
+
+# ---- encode-aware refinement ----------------------------------------------------------------------
+# Labels come from the master (consensus of the good encodes). A low-bitrate encoder can skip a small change at
+# the frame where it happens and deliver it one to three frames later. For that encode the picture then really
+# changes on a frame the master calls a duplicate, and nothing changes on the frame the master calls changed.
+# EncodeAware walks an encode's pairs in order and marks both situations as undecided for that encode.
+U_VALUE = 1.0          # written into cells that are undecided for this encode (between T_LO and T_HI)
+SHOWN_FRAC = 0.4       # an encode "shows" a master change when its own RMS difference reaches this share of it
+PEND_AGE = 3           # pairs an unshown change stays pending
+ARRIVE_MIN = 2.0       # smallest encode RMS difference that counts as a late arrival
+
+
+def encode_rms(prev_y: torch.Tensor, cur_y: torch.Tensor, gh: int, gw: int) -> torch.Tensor:
+    """RMS luma difference of one encode per stride-16 cell, with the same window geometry as the master maps."""
+    d2 = (cur_y - prev_y) ** 2
+    p8 = F.avg_pool2d(d2[None, None], 8, 8, ceil_mode=True, count_include_pad=False)
+    r = F.avg_pool2d(p8, 2, 1).sqrt()
+    r = F.max_pool2d(r, 3, 2, 1, ceil_mode=True)[0, 0][:gh, :gw]
+    if r.shape != (gh, gw):
+        r = F.pad(r[None, None], (0, gw - r.shape[1], 0, gh - r.shape[0]), mode="replicate")[0, 0]
+    return r
+
+
+def to_grid(m: torch.Tensor, gh: int, gw: int) -> torch.Tensor:
+    """Resample a master strength map to another cell grid (encodes whose working size differs)."""
+    if tuple(m.shape) == (gh, gw):
+        return m
+    if m.shape[0] >= gh:
+        return F.adaptive_max_pool2d(m[None, None], (gh, gw))[0, 0]
+    return F.interpolate(m[None, None], size=(gh, gw), mode="nearest")[0, 0]
+
+
+class EncodeAware:
+    def __init__(self):
+        self.pend = None
+        self.age = None
+
+    def reset(self):
+        self.pend = None
+
+    def step(self, m: torch.Tensor, r: torch.Tensor) -> torch.Tensor:
+        """m: master strength map on the encode's grid, r: encode_rms of the same pair. Returns the refined map."""
+        if self.pend is None or self.pend.shape != m.shape:
+            self.pend = torch.zeros_like(m); self.age = torch.zeros_like(m)
+        out = m.clone()
+        chg = m > T_HI
+        unshown = chg & (r < SHOWN_FRAC * m.clamp(max=8.0))
+        out[unshown] = U_VALUE
+        # a late arrival must itself be a visible change in this encode (>= ARRIVE_MIN RMS), not ordinary noise
+        arr = (self.pend > 0) & ~chg & (r >= SHOWN_FRAC * self.pend.clamp(max=8.0)) & (r >= ARRIVE_MIN)
+        out[arr] = torch.maximum(out[arr], torch.full_like(out[arr], U_VALUE))
+        self.pend[arr] = 0
+        self.age += 1
+        self.pend[self.age > PEND_AGE] = 0
+        newp = F.max_pool2d(torch.where(unshown, m, torch.zeros_like(m))[None, None], 3, 1, 1)[0, 0]
+        self.age = torch.where(newp > 0, torch.zeros_like(self.age), self.age)
+        self.pend = torch.where(newp > 0, newp, self.pend)
+        return out
+
+
+def luma_u8(x: torch.Tensor) -> torch.Tensor:
+    """(3,H,W) uint8 -> (H,W) float32 luma."""
+    x = x.float()
+    return 0.299 * x[0] + 0.587 * x[1] + 0.114 * x[2]

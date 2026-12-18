@@ -85,12 +85,39 @@ class Slice:
         except PermissionError:
             return True
 
+    def _clear_stale(self):
+        """Remove gpu.lock when the process that wrote it is gone (same rule as gpu.sh)."""
+        try:
+            txt = open(LOCK).read()
+            lp = int(txt.split("pid=")[1].split()[0]) if "pid=" in txt else None
+            if lp is not None and not self._alive(lp):
+                os.remove(LOCK)
+        except (OSError, ValueError, IndexError):
+            pass
+
+    def _install_handlers(self):
+        if getattr(self, "_handlers", False):
+            return
+        import atexit, signal
+        atexit.register(self.release)
+        def bye(signum, frame):
+            self.release()
+            raise SystemExit(128 + signum)
+        for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+            try:
+                signal.signal(sig, bye)
+            except (ValueError, OSError):
+                pass
+        self._handlers = True
+
     def acquire(self):
         t = time.time()
+        self._install_handlers()
         if self.enabled:
             while os.path.exists(HOLD):
                 time.sleep(2)
             while os.path.exists(LOCK):
+                self._clear_stale()
                 time.sleep(0.1)
             for p in FLOCKS:
                 os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -141,9 +168,12 @@ class Slice:
 
     def release(self):
         if self.held:
-            import torch
-            if torch.cuda.is_available():
-                torch.cuda.synchronize()
+            try:
+                import torch
+                if torch.cuda.is_available():
+                    torch.cuda.synchronize()
+            except Exception:
+                pass
             try:
                 os.remove(LOCK)
             except OSError:

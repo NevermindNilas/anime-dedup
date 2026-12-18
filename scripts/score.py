@@ -12,7 +12,7 @@ from dedup.baselines import BASELINES
 from dedup.data import segment_list, load_strength, encodes_of
 from dedup.evaluate import native_frames
 from dedup.gpu_gate import Slice
-from dedup.labels import effective
+from dedup.labels import EncodeAware, encode_rms, to_grid
 from dedup.model import DedupNet
 from dedup.tiers import TIER, ENC2TIER
 from dedup.video import to_work, to_work_u8
@@ -20,7 +20,7 @@ from dedup.video import to_work, to_work_u8
 ap = argparse.ArgumentParser()
 ap.add_argument("--split", default="test"); ap.add_argument("--tag", required=True); ap.add_argument("--model", default=""); ap.add_argument("--baselines", action="store_true")
 ap.add_argument("--window", type=int, default=0, help="pairs per encode (0 = whole segment)"); ap.add_argument("--encodes", default=""); ap.add_argument("--per_tier", type=int, default=0)
-ap.add_argument("--decoders", type=int, default=4); ap.add_argument("--hold", type=int, default=6, help="windows buffered in RAM before a GPU slice")
+ap.add_argument("--decoders", type=int, default=4); ap.add_argument("--hold", type=int, default=12, help="frame chunks buffered in RAM before a GPU slice")
 args = ap.parse_args()
 out = Path("data/scores") / args.tag; out.mkdir(parents=True, exist_ok=True)
 dev = "cuda"
@@ -40,18 +40,22 @@ for seg in segment_list(args.split):
         if not dst.exists(): items.append((seg, names[e], t0 if e.startswith("re_") else None, first, last, dst))
 print(len(items), "encode windows to score", flush=True)
 
+CHUNK = 64   # frames per queue entry; memory stays bounded: (hold + decoders) * CHUNK frames
 q = queue.Queue(maxsize=args.hold); todo = queue.Queue()
-for it in items: todo.put(it)
+for k, it in enumerate(items): todo.put((k, it))
 def decoder():
     while True:
-        try: it = todo.get_nowait()
+        try: k, it = todo.get_nowait()
         except queue.Empty: return
         seg, enc, t0, first, last, dst = it
         try:
-            fr = [(n, torch.from_numpy(a if args.baselines else to_work_u8(a))) for n, a in native_frames(enc, t0, first, last, threads=2)]
-            q.put((it, fr))
+            buf = []
+            for n, a in native_frames(enc, t0, first, last, threads=2):
+                buf.append((n, torch.from_numpy(a if args.baselines else to_work_u8(a))))
+                if len(buf) >= (16 if args.baselines else CHUNK): q.put((k, buf, False)); buf = []
+            q.put((k, buf, True))
         except Exception as ex:
-            print("decode fail", enc, repr(ex)[:200], flush=True)
+            print("decode fail", enc, repr(ex)[:200], flush=True); q.put((k, [], True))
 ths = [threading.Thread(target=decoder, daemon=True) for _ in range(args.decoders)]
 for t in ths: t.start()
 
@@ -61,42 +65,60 @@ if args.model:
     model = DedupNet(tuple(int(x) for x in a["width"].split(",")), tuple(int(x) for x in a["blocks"].split(","))).eval()
     model.load_state_dict(ck["model"])
 
-@torch.no_grad()
-def process(it, fr):
-    seg, enc, t0, first, last, dst = it
-    idx, cells = load_strength(seg); pos = {int(n): k for k, n in enumerate(idx)}
-    res = dict(n=[], logit=[], **{k: [] for k in (BASELINES if args.baselines else {})})
-    prev = None; wa, wb = [], []
-    for n, u8 in fr:
-        full = u8.to(dev).permute(2, 0, 1)[None].float()
-        work = (to_work(full).round_().clamp_(0, 255).div_(255) if args.baselines else full / 255) if model is not None else None
-        if prev is not None and n == prev[0] + 1 and n in pos:
-            res["n"].append(n)
-            if args.baselines:
-                for k, (fn, _, _) in BASELINES.items(): res[k].append(fn(prev[1], full))
-            if model is not None: wa.append(prev[2]); wb.append(work)
-        prev = (n, full, work)
-    if model is not None and wa:
+class State:
+    """Scoring state of one encode window, fed chunk by chunk."""
+    def __init__(self, it):
+        self.it = it; seg = it[0]
+        self.idx, self.cells = load_strength(seg); self.pos = {int(n): k for k, n in enumerate(self.idx)}
+        self.res = dict(n=[], logit=[], **{k: [] for k in (BASELINES if args.baselines else {})})
+        self.prev = None; self.ea = EncodeAware(); self.st = []
+
+    @torch.no_grad()
+    def feed(self, fr):
+        res, pos = self.res, self.pos; wa, wb = [], []
+        for n, u8 in fr:
+            full = u8.to(dev).permute(2, 0, 1)[None].float()
+            work = to_work(full).round_().clamp_(0, 255).div_(255) if args.baselines else full / 255   # model-only runs get work-res frames
+            yl = (0.299 * work[0, 0] + 0.587 * work[0, 1] + 0.114 * work[0, 2]) * 255
+            prev = self.prev
+            if prev is not None and n == prev[0] + 1 and n in pos:
+                res["n"].append(n)
+                gh, gw = -(-yl.shape[0] // 16), -(-yl.shape[1] // 16)
+                m = to_grid(torch.from_numpy(np.asarray(self.cells[pos[n]], dtype=np.float32)).to(dev), gh, gw)
+                self.st.append(self.ea.step(m, encode_rms(prev[3], yl, gh, gw)).max())
+                if args.baselines:
+                    for k, (fn, _, _) in BASELINES.items(): res[k].append(fn(prev[1], full))
+                if model is not None: wa.append(prev[2]); wb.append(work)
+            else:
+                self.ea.reset()
+            self.prev = (n, full if args.baselines else None, work, yl)
         for i in range(0, len(wa), 32):
             with torch.autocast("cuda", dtype=torch.float16):
                 lg, _ = model(torch.cat(wa[i:i + 32]).contiguous(memory_format=torch.channels_last), torch.cat(wb[i:i + 32]).contiguous(memory_format=torch.channels_last))
             res["logit"] += lg.float().cpu().tolist()
-    ns = np.array(res["n"]); k = np.array([pos[int(n)] for n in ns], dtype=int)
-    E = np.asarray(cells[k], dtype=np.float32).reshape(len(k), -1).max(1) if len(k) else np.zeros(0)
-    np.savez(dst, n=ns, strength=E, **{kk: np.array(v, np.float32) for kk, v in res.items() if kk != "n" and len(v)})
+
+    def finish(self):
+        res = self.res; ns = np.array(res["n"]); k = np.array([self.pos[int(n)] for n in ns], dtype=int)
+        E0 = np.asarray(self.cells[k], dtype=np.float32).reshape(len(k), -1).max(1) if len(k) else np.zeros(0)
+        st = torch.stack(self.st).float().cpu().numpy() if self.st else np.zeros(0, np.float32)
+        np.savez(self.it[5], n=ns, strength=st, master=E0, **{kk: np.array(v, np.float32) for kk, v in res.items() if kk != "n" and len(v)})
 
 sl = Slice(); done = 0; t00 = time.time(); gpu_t = 0.0
 if model is not None:
     sl.acquire(); model = model.to(dev).to(memory_format=torch.channels_last); sl.release()
+states = {}
 while done < len(items):
-    # wait until enough windows are buffered (or decoders are finished)
-    while q.qsize() < min(args.hold, len(items) - done) and any(t.is_alive() for t in ths): time.sleep(0.2)
+    while q.qsize() < args.hold and any(t.is_alive() for t in ths): time.sleep(0.1)
     if q.empty():
         if not any(t.is_alive() for t in ths): break
         continue
     sl.acquire(); t = time.time()
     while not q.empty() and not sl.expired():
-        it, fr = q.get(); process(it, fr); done += 1
+        k, fr, last = q.get()
+        if k not in states: states[k] = State(items[k])
+        states[k].feed(fr)
+        if last:
+            states.pop(k).finish(); done += 1
     gpu_t += time.time() - t; sl.release()
-    print(f"{done}/{len(items)} gpu_time={gpu_t:.0f}s wall={time.time() - t00:.0f}s lockwait={sl.waited:.0f}s", flush=True)
+    if done % 20 == 0: print(f"{done}/{len(items)} gpu_time={gpu_t:.0f}s wall={time.time() - t00:.0f}s lockwait={sl.waited:.0f}s", flush=True)
 print("done", flush=True)
