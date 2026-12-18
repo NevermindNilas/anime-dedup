@@ -9,7 +9,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 import av
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-ROOT = Path("/mnt/e/anime-dedup")
+ROOT = Path(__file__).resolve().parents[1]
 
 FIXED = {  # name: (height or None, codec args)
     "x264_1080_crf18": (None, ["-c:v", "libx264", "-preset", "medium", "-crf", "18"]),

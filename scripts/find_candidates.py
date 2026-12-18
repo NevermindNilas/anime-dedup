@@ -1,6 +1,7 @@
 """Collect candidate YouTube videos (flat search / channel listings) into data/meta/candidates.jsonl."""
 import json, subprocess, sys, concurrent.futures as cf
-YT = "/home/nilas/.venvs/anime-dedup/bin/yt-dlp"
+import shutil
+YT = shutil.which("yt-dlp") or "yt-dlp"
 Q = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
 def run(q):
     url = q if q.startswith("http") else f"ytsearch20:{q}"

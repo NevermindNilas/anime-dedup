@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs once labelling is finished: benchmark re-encodes, validation frames, training shards.
-cd /mnt/e/anime-dedup
-PY=/home/nilas/.venvs/anime-dedup/bin/python
+cd "$(dirname "$0")/.."
+PY=${PYTHON:-python}
 for i in $(seq 1 2000); do pgrep -f scripts/label_all.py >/dev/null || break; sleep 15; done
 echo "labels done $(date +%T)"
 nice -n 10 $PY scripts/encode_tiers.py val 3 > data/meta/enc_val.log 2>&1; echo "val encodes done $(date +%T)"

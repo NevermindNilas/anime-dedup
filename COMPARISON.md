@@ -1,6 +1,6 @@
 # DedupNet vs existing duplicate-frame detectors
 
-Held-out test set: 27 shows never seen in training or validation, 89 thirty-second segments. Every method is scored on the same
+Held-out test set: 25 shows never seen in training or validation, 80 thirty-second segments from 35 videos. Every method is scored on the same
 frame pairs (360-pair windows, two encodes per tier per segment: 288,000 pairs, about 44k changed and 8-10k duplicate per tier) with
 one fixed threshold. "default" is the method's own default; "tuned" is one threshold per method fitted on the validation split.
 5-11 % of pairs (changes too faint to label reliably) are excluded for every method.

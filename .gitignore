@@ -8,3 +8,4 @@ data/scores/
 __pycache__/
 *.pyc
 *.log
+gpu_share.local.json

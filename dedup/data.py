@@ -14,7 +14,7 @@ from torch.utils.data import IterableDataset, get_worker_info
 from .labels import cell_maps, effective, final_maps, T_LO, T_HI, EncodeAware, encode_rms, to_grid, luma_u8
 from .video import to_work_u8, stream_fps
 
-ROOT = Path("/mnt/e/anime-dedup/data")
+ROOT = Path(__file__).resolve().parents[1] / "data"
 
 
 def segment_list(split: str) -> list[Path]:

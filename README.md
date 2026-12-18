@@ -25,7 +25,7 @@ duplicates under this definition and are kept out of the benchmark.
 
 ## Results (held-out test set)
 
-27 shows that never appear in training or validation, 89 thirty-second segments, every method scored on the
+25 shows that never appear in training or validation, 80 thirty-second segments from 35 videos, every method scored on the
 same 288,000 frame pairs with one fixed threshold. `keep` = share of real changes kept, `dup` = share of
 duplicates detected. Tiers: clean = high-bitrate encode of a noise-free master; high = YouTube 1080p
 (H.264 / VP9 / AV1) and x264 CRF 18; medium = YouTube 720p, x264 CRF 26, x265 CRF 30; low = YouTube 480p,

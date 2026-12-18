@@ -1,6 +1,7 @@
 """Probe available formats for curated videos -> data/meta/probe.jsonl"""
 import json, subprocess, sys, concurrent.futures as cf
-YT = "/home/nilas/.venvs/anime-dedup/bin/yt-dlp"
+import shutil
+YT = shutil.which("yt-dlp") or "yt-dlp"
 src, dst = sys.argv[1], sys.argv[2]
 done = set()
 try: done = {json.loads(l)["id"] for l in open(dst)}

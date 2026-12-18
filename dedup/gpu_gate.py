@@ -1,17 +1,29 @@
-"""Cooperative GPU sharing with the TAS-Kernels sessions on this machine.
-
-Long jobs take no lock; they call wait_free() before each step and pause while a benchmark holds or
-queues for the GPU (see /mnt/e/TAS-Kernels/build/rife/gpu.sh).
-"""
+"""Optional cooperative GPU sharing with other jobs on the same machine (file locks, FIFO queue, time slices)."""
 from __future__ import annotations
 
 import fcntl
 import os
 import time
 
-LOCK = "/mnt/e/TAS-Kernels/build/gpu.lock"
-QUEUE = "/mnt/e/TAS-Kernels/build/gpu.queue"
-FLOCKS = ("/mnt/e/TAS-Kernels/build/perf5/gpu.flock", "/home/nilas/.cache/tas-perf/gpu.lock")
+import json
+from pathlib import Path
+
+
+def _config() -> dict:
+    """Optional gpu_share.local.json next to the package (not tracked):
+    {"lock": ".../gpu.lock", "queue": ".../gpu.queue", "flocks": ["...", "..."], "hold": ".../gpu.hold-me"}.
+    Without it the GPU is used without any coordination."""
+    p = Path(__file__).resolve().parents[1] / "gpu_share.local.json"
+    try:
+        return json.load(open(p))
+    except (OSError, ValueError):
+        return {}
+
+
+_CFG = _config()
+LOCK = _CFG.get("lock", "")
+QUEUE = _CFG.get("queue", "")
+FLOCKS = tuple(_CFG.get("flocks", []))
 
 
 def _flock_held(path: str) -> bool:
@@ -30,6 +42,8 @@ def _flock_held(path: str) -> bool:
 
 
 def busy() -> bool:
+    if not LOCK:
+        return False
     if os.path.exists(LOCK):
         return True
     try:
@@ -56,12 +70,11 @@ def wait_free(poll: float = 0.5, verbose: bool = False) -> float:
     return time.time() - t
 
 
-# ---- time slices (agreed with the TAS-Kernels session 2026-12-18) ---------------------------------
-# Training holds the GPU in slices of at most SLICE_S seconds, taken through their own wrapper so the lock
-# order and FIFO queue are right by construction, then releases and queues again.
-GG = "/mnt/e/TAS-Kernels/build/rife/opt2/gg.sh"
-HOLD = "/mnt/e/TAS-Kernels/build/gpu.hold-anime-dedup"
-SLICE_S = 30.0
+# ---- time slices -------------------------------------------------------------------------------------
+# With a shared-GPU config, long jobs hold the GPU in slices of at most SLICE_S seconds, taken in the lock order
+# the other users expect (wait for no lock file -> flocks -> FIFO ticket -> lock file), then release and queue again.
+HOLD = _CFG.get("hold", "")
+SLICE_S = float(_CFG.get("slice_seconds", 30.0))
 YIELD_S = 1.5
 
 
@@ -74,7 +87,7 @@ class Slice:
         self.held = False
         self.t = 0.0
         self.waited = 0.0
-        self.enabled = os.path.isdir(os.path.dirname(LOCK))
+        self.enabled = bool(LOCK) and os.path.isdir(os.path.dirname(LOCK))
         self.released_at = 0.0
 
     @staticmethod
@@ -121,7 +134,7 @@ class Slice:
             gap = YIELD_S - (time.time() - self.released_at)
             if gap > 0:
                 time.sleep(gap)
-            while os.path.exists(HOLD):
+            while HOLD and os.path.exists(HOLD):
                 time.sleep(2)
             while os.path.exists(LOCK):
                 self._clear_stale()

@@ -2,7 +2,7 @@
 import subprocess, sys, time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
-ROOT = Path("/mnt/e/anime-dedup"); PY = sys.executable
+ROOT = Path(__file__).resolve().parents[1]; PY = sys.executable
 def pending():
     out = []
     for m in sorted((ROOT / "data/seg").glob("*/meta.json")):

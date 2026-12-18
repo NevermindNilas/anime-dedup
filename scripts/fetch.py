@@ -6,8 +6,8 @@ output: data/seg/<id>/s<k>/<fid>.mkv + data/seg/<id>/meta.json
 """
 import json, subprocess, sys, shutil, concurrent.futures as cf
 from pathlib import Path
-YT = "/home/nilas/.venvs/anime-dedup/bin/yt-dlp"
-ROOT = Path("/mnt/e/anime-dedup/data")
+YT = shutil.which("yt-dlp") or "yt-dlp"
+ROOT = Path(__file__).resolve().parents[1] / "data"
 
 def one(p):
     vid = p["id"]; seg = ROOT / "seg" / vid; raw = ROOT / "raw" / vid
