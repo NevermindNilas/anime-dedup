@@ -205,9 +205,9 @@ class PairFrames(PairCrops):
     Yields dict(a, b: uint8 (3,H,W); e: float16 (ceil(H/16), ceil(W/16)) strength map).
     """
 
-    def __init__(self, split="train", run=24, seed=0, p_dup=1.0, p_undecided=0.5, p_weak=1.0, p_strong=0.15, p_far=0.25, re_weight=1.0):
+    def __init__(self, split="train", run=24, seed=0, p_dup=1.0, p_undecided=0.5, p_weak=1.0, p_strong=0.15, p_far=0.25, re_weight=1.0, far_depth=4):
         self.segs = segment_list(split)
-        self.run, self.seed = run, seed
+        self.run, self.seed, self.far_depth = run, seed, far_depth
         self.p_dup, self.p_undecided, self.p_weak, self.p_strong, self.p_far, self.re_weight = p_dup, p_undecided, p_weak, p_strong, p_far, re_weight
 
     def _stream(self, rng: random.Random):
@@ -262,7 +262,7 @@ class PairFrames(PairCrops):
                     yield dict(a=a, b=x, e=Ep.to(torch.float16))
                 if strict:
                     run.append((n, x)); steps.append(E)
-                    run, steps = run[-5:], steps[-4:]
+                    run, steps = run[-(self.far_depth + 1):], steps[-self.far_depth:]
                 else:
                     run, steps = [(n, x)], []
                 prev = (n, x, y)

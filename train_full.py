@@ -20,6 +20,7 @@ ap.add_argument("--lr", type=float, default=2e-3); ap.add_argument("--wd", type=
 ap.add_argument("--pool_gb", type=float, default=9.0); ap.add_argument("--min_fill", type=int, default=600); ap.add_argument("--workers", type=int, default=8)
 ap.add_argument("--width", default="16,32,64,128"); ap.add_argument("--blocks", default="1,2,2"); ap.add_argument("--cell_w", type=float, default=0.5)
 ap.add_argument("--recal", type=int, default=800, help="batches for the final BatchNorm recalibration"); ap.add_argument("--recal_fill", type=int, default=3000)
+ap.add_argument("--p_far", type=float, default=0.25); ap.add_argument("--far_depth", type=int, default=4)
 ap.add_argument("--init", default=""); ap.add_argument("--evals", type=int, default=10); ap.add_argument("--seed", type=int, default=0)
 args = ap.parse_args()
 run = Path("runs") / args.name; run.mkdir(parents=True, exist_ok=True); json.dump(vars(args), open(run / "args.json", "w"))
@@ -29,7 +30,7 @@ torch.backends.cudnn.benchmark = True
 # ---- CPU side: decode workers -> inbox --------------------------------------------------------------
 inbox = queue.Queue(maxsize=384)
 def feeder():
-    dl = DataLoader(PairFrames("train", seed=args.seed), batch_size=None, num_workers=args.workers, prefetch_factor=8, persistent_workers=True)
+    dl = DataLoader(PairFrames("train", seed=args.seed, p_far=args.p_far, far_depth=args.far_depth), batch_size=None, num_workers=args.workers, prefetch_factor=8, persistent_workers=True)
     for s in dl: inbox.put(s)
 threading.Thread(target=feeder, daemon=True).start()
 
