@@ -9,7 +9,7 @@ import numpy as np
 import torch
 
 from .labels import effective, T_LO, T_HI
-from .data import load_cells, encodes_of
+from .data import load_strength, encodes_of
 from .video import to_work, stream_fps
 from . import gpu_gate
 
@@ -38,7 +38,7 @@ def native_frames(path: Path, t0: float | None, first: int, last: int, threads: 
 @torch.no_grad()
 def score_encode(seg: Path, enc: Path, model=None, baselines: dict | None = None, device="cuda", max_pairs: int | None = None, start: int = 0, gate=True, amp=True):
     """Returns dict with n (frame index of B), strength, logit and baseline scores for consecutive pairs."""
-    idx, cells = load_cells(seg)
+    idx, cells = load_strength(seg)
     _, t0 = encodes_of(seg)
     pos = {int(n): k for k, n in enumerate(idx)}
     first = int(idx[0]) - 1 + start
@@ -78,7 +78,7 @@ def score_encode(seg: Path, enc: Path, model=None, baselines: dict | None = None
         flush()
     ns = np.array(out["n"])
     k = np.array([pos[int(n)] for n in ns], dtype=int)
-    E = effective(np.asarray(cells[k], dtype=np.float32)) if len(k) else np.zeros((0, 1, 1), np.float32)
+    E = np.asarray(cells[k], dtype=np.float32) if len(k) else np.zeros((0, 1, 1), np.float32)
     res = dict(n=ns, strength=E.reshape(len(k), -1).max(1) if len(k) else np.zeros(0))
     if model is not None:
         res["logit"] = np.array(out["logit"], dtype=np.float32)

@@ -11,6 +11,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dedup.baselines import BASELINES
 from dedup.labels import T_LO, T_HI
 from dedup.tiers import TIER, ENC2TIER
+from dedup.data import load_strength
+
+_SC = {}
+def strength_of(vid, seg, n):
+    key = (vid, seg)
+    if key not in _SC:
+        idx, m = load_strength(Path('data/seg') / vid / seg); _SC[key] = dict(zip(idx.tolist(), np.asarray(m, dtype=np.float32).reshape(len(idx), -1).max(1)))
+    d = _SC[key]; return np.array([d[int(x)] for x in n], np.float32)
 
 def load(tag):
     D = {}
@@ -19,7 +27,7 @@ def load(tag):
         if t is None: continue
         for k in z.files:
             if k == "n": continue
-            D.setdefault(t, {}).setdefault(k, []).append(z[k])
+            D.setdefault(t, {}).setdefault(k, []).append(strength_of(vid, seg, z["n"]) if k == "strength" else z[k])
     return {t: {k: np.concatenate(v) for k, v in d.items()} for t, d in D.items()}
 
 def is_dup(name, score, thr=None):

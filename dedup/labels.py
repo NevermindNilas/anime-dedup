@@ -23,7 +23,7 @@ def strengths(z) -> dict:
 #   duplicate  when its effective strength is below T_LO,
 #   changed    when above T_HI,
 #   undecided  in between (excluded from training losses and from scoring).
-T_LO, T_HI = 0.75, 2.5
+T_LO, T_HI = 0.35, 2.5
 K_LF = 3.0      # a coherent shift over a 64x64 area counts 3x (fades / global brightness steps)
 K_CHROMA = 0.8  # chroma-only change
 
@@ -62,3 +62,35 @@ def to_label(strength):
     if isinstance(strength, np.ndarray):
         return np.where(strength > T_HI, 1, np.where(strength < T_LO, 0, -1)).astype(np.int8)
     return torch.where(strength > T_HI, 1, torch.where(strength < T_LO, 0, -1))
+
+
+# ---- drift-aware final strength maps -------------------------------------------------------------
+DRIFT_K = 0        # drift accumulation disabled: summed magnitudes also pile up master noise (see notes)
+DRIFT_FLOOR = 0.15  # typical consensus noise floor, not counted as drift
+
+
+def final_maps(cells: np.ndarray, idx: np.ndarray) -> np.ndarray:
+    """(N,h,w) float16 strength maps used for labels.
+
+    A cell is 'changed' when its own pair strength exceeds T_HI. It is a 'duplicate' only when the pair strength
+    AND the faint change accumulated over the previous DRIFT_K pairs stay below T_LO: a low-bitrate encoder may
+    hold the picture through a slow drift and then show all of it in one frame, so such pairs are left undecided.
+    """
+    E = torch.from_numpy(effective(np.asarray(cells, dtype=np.float32)))
+    N = E.shape[0]
+    idx = np.asarray(idx)
+    out = E.clone()
+    acc = torch.zeros_like(E[0])
+    hist = []
+    for k in range(N):
+        if k > 0 and idx[k] != idx[k - 1] + 1:
+            hist = []
+        drift = E[k].clone()
+        alive = torch.ones_like(E[k], dtype=torch.bool)
+        for prev in reversed(hist[-DRIFT_K:] if DRIFT_K else []):
+            alive &= prev <= T_HI                     # a clear change refreshed that cell
+            drift += torch.where(alive, (prev - DRIFT_FLOOR).clamp_min(0), torch.zeros_like(prev))
+        und = (E[k] <= T_HI) & (drift >= T_LO)
+        out[k] = torch.where(und, torch.maximum(E[k], torch.full_like(E[k], 0.5 * (T_LO + T_HI))), torch.where(E[k] <= T_HI, drift, E[k]))
+        hist.append(E[k])
+    return out.numpy().astype(np.float16)

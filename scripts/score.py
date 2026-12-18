@@ -9,13 +9,13 @@ from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dedup.baselines import BASELINES
-from dedup.data import segment_list, load_cells, encodes_of
+from dedup.data import segment_list, load_strength, encodes_of
 from dedup.evaluate import native_frames
 from dedup.gpu_gate import Slice
 from dedup.labels import effective
 from dedup.model import DedupNet
 from dedup.tiers import TIER, ENC2TIER
-from dedup.video import to_work
+from dedup.video import to_work, to_work_u8
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--split", default="test"); ap.add_argument("--tag", required=True); ap.add_argument("--model", default=""); ap.add_argument("--baselines", action="store_true")
@@ -27,7 +27,7 @@ dev = "cuda"
 
 items = []
 for seg in segment_list(args.split):
-    encs, t0 = encodes_of(seg); idx, _ = load_cells(seg); rng = random.Random(str(seg))
+    encs, t0 = encodes_of(seg); idx, _ = load_strength(seg); rng = random.Random(str(seg))
     names = {f.stem: f for f, _ in encs if f.stem in ENC2TIER}
     if args.encodes: sel = [e for e in args.encodes.split(",") if e in names]
     elif args.per_tier: sel = [e for t, es in TIER.items() for e in rng.sample([x for x in es if x in names], min(args.per_tier, len([x for x in es if x in names])))]
@@ -48,7 +48,7 @@ def decoder():
         except queue.Empty: return
         seg, enc, t0, first, last, dst = it
         try:
-            fr = [(n, torch.from_numpy(a)) for n, a in native_frames(enc, t0, first, last, threads=2)]
+            fr = [(n, torch.from_numpy(a if args.baselines else to_work_u8(a))) for n, a in native_frames(enc, t0, first, last, threads=2)]
             q.put((it, fr))
         except Exception as ex:
             print("decode fail", enc, repr(ex)[:200], flush=True)
@@ -64,12 +64,12 @@ if args.model:
 @torch.no_grad()
 def process(it, fr):
     seg, enc, t0, first, last, dst = it
-    idx, cells = load_cells(seg); pos = {int(n): k for k, n in enumerate(idx)}
+    idx, cells = load_strength(seg); pos = {int(n): k for k, n in enumerate(idx)}
     res = dict(n=[], logit=[], **{k: [] for k in (BASELINES if args.baselines else {})})
     prev = None; wa, wb = [], []
     for n, u8 in fr:
         full = u8.to(dev).permute(2, 0, 1)[None].float()
-        work = to_work(full).round_().clamp_(0, 255).div_(255) if model is not None else None
+        work = (to_work(full).round_().clamp_(0, 255).div_(255) if args.baselines else full / 255) if model is not None else None
         if prev is not None and n == prev[0] + 1 and n in pos:
             res["n"].append(n)
             if args.baselines:
@@ -82,7 +82,7 @@ def process(it, fr):
                 lg, _ = model(torch.cat(wa[i:i + 32]).contiguous(memory_format=torch.channels_last), torch.cat(wb[i:i + 32]).contiguous(memory_format=torch.channels_last))
             res["logit"] += lg.float().cpu().tolist()
     ns = np.array(res["n"]); k = np.array([pos[int(n)] for n in ns], dtype=int)
-    E = effective(np.asarray(cells[k], dtype=np.float32)).reshape(len(k), -1).max(1) if len(k) else np.zeros(0)
+    E = np.asarray(cells[k], dtype=np.float32).reshape(len(k), -1).max(1) if len(k) else np.zeros(0)
     np.savez(dst, n=ns, strength=E, **{kk: np.array(v, np.float32) for kk, v in res.items() if kk != "n" and len(v)})
 
 sl = Slice(); done = 0; t00 = time.time(); gpu_t = 0.0

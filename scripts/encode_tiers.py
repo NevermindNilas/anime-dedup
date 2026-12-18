@@ -69,10 +69,10 @@ def encode(seg, name, h, args, scale="bicubic", clean=False, dither=0.0):
     strength = {}
     if clean:
         import numpy as np
-        from dedup.data import load_cells
-        from dedup.labels import effective, T_LO
-        idx, cells = load_cells(seg)
-        st = effective(np.asarray(cells, dtype=np.float32)).reshape(len(idx), -1).max(1)
+        from dedup.data import load_strength
+        from dedup.labels import T_LO
+        idx, cells = load_strength(seg)
+        st = np.asarray(cells, dtype=np.float32).reshape(len(idx), -1).max(1)
         strength = {int(n): float(v) for n, v in zip(idx, st)}
         rs = np.random.default_rng(abs(hash(str(seg))) % (2 ** 31))
     last = None

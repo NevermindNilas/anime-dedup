@@ -7,15 +7,15 @@ import sys, json, random
 from pathlib import Path
 import numpy as np, torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dedup.data import segment_list, load_cells, encodes_of, Reader
+from dedup.data import segment_list, load_strength, encodes_of, Reader
 from dedup.labels import effective, T_LO, T_HI
 
 split, out = sys.argv[1], Path(sys.argv[2]); per = int(sys.argv[3]) if len(sys.argv) > 3 else 16; nenc = int(sys.argv[4]) if len(sys.argv) > 4 else 4
 out.mkdir(parents=True, exist_ok=True); rng = random.Random(7)
 G = {}
 for seg in segment_list(split):
-    idx, cells = load_cells(seg); encs, t0 = encodes_of(seg)
-    S = effective(np.asarray(cells, dtype=np.float32)).reshape(len(idx), -1).max(1)
+    idx, cells = load_strength(seg); encs, t0 = encodes_of(seg)
+    S = np.asarray(cells, dtype=np.float32).reshape(len(idx), -1).max(1)
     pos = {int(n): k for k, n in enumerate(idx)}
     for enc, flag in rng.sample(encs, min(nenc, len(encs))):
         # one contiguous window of 3*per pairs; keep `per` of them, favouring duplicates and weak changes

@@ -11,7 +11,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import IterableDataset, get_worker_info
 
-from .labels import cell_maps, effective, T_LO, T_HI
+from .labels import cell_maps, effective, final_maps, T_LO, T_HI
 from .video import to_work_u8, stream_fps
 
 ROOT = Path("/mnt/e/anime-dedup/data")
@@ -40,6 +40,18 @@ def load_cells(seg: Path):
         np.save(tmp, cell_maps(z))
         os.replace(tmp, f)
     return z["idx"], np.load(f, mmap_mode="r")
+
+
+def load_strength(seg: Path):
+    """(idx array, final strength maps float16 (N,h,w)) with an on-disk cache (see labels.final_maps)."""
+    import os
+    f = seg / "strength_v3.npy"
+    idx, cells = load_cells(seg)
+    if not f.exists():
+        tmp = seg / f"strength.{os.getpid()}.tmp.npy"
+        np.save(tmp, final_maps(cells, idx))
+        os.replace(tmp, f)
+    return idx, np.load(f, mmap_mode="r")
 
 
 def encodes_of(seg: Path) -> list[tuple[Path, int]]:
@@ -97,7 +109,7 @@ class PairCrops(IterableDataset):
     def _stream(self, rng: random.Random):
         """One visit: a run of consecutive pairs from a random encode of a random segment."""
         seg = rng.choice(self.segs)
-        idx, cells = load_cells(seg)
+        idx, cells = load_strength(seg)
         encs, t0 = encodes_of(seg)
         w = [self.re_weight if f.stem.startswith("re_") else 1.0 for f, _ in encs]
         f, flag = rng.choices(encs, w)[0]
@@ -125,10 +137,9 @@ class PairCrops(IterableDataset):
                     run, steps = [(n, x)], []
                     prev = (n, x)
                     continue
-                cm = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))     # (3,h,w)
-                E = effective(cm)
+                E = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))
                 s = float(E.max())
-                strict = s < T_LO * 0.5
+                strict = s < 0.2
                 a_n, a = prev
                 Ep = E
                 if strict and len(run) > 1 and rng.random() < self.p_far:
@@ -186,3 +197,67 @@ class PairCrops(IterableDataset):
                     yield next(streams[k])
                 except StopIteration:
                     streams[k] = self._stream(rng)
+
+
+class PairFrames(PairCrops):
+    """Full working-resolution frame pairs (no cropping), sampled for class balance.
+
+    Yields dict(a, b: uint8 (3,H,W); e: float16 (ceil(H/16), ceil(W/16)) strength map).
+    """
+
+    def __init__(self, split="train", run=24, seed=0, p_dup=1.0, p_undecided=0.5, p_weak=1.0, p_strong=0.15, p_far=0.25, re_weight=1.0):
+        self.segs = segment_list(split)
+        self.run, self.seed = run, seed
+        self.p_dup, self.p_undecided, self.p_weak, self.p_strong, self.p_far, self.re_weight = p_dup, p_undecided, p_weak, p_strong, p_far, re_weight
+
+    def _stream(self, rng: random.Random):
+        seg = rng.choice(self.segs)
+        idx, cells = load_strength(seg)
+        encs, t0 = encodes_of(seg)
+        w = [self.re_weight if f.stem.startswith("re_") else 1.0 for f, _ in encs]
+        f, flag = rng.choices(encs, w)[0]
+        first, last = int(idx[0]) - 1, int(idx[-1])
+        start = rng.randint(first, max(first, last - self.run))
+        pos = {int(n): k for k, n in enumerate(idx)}
+        try:
+            rd = Reader(f, t0 if flag == -1 else None, start)
+        except Exception:
+            return
+        run, steps = [], []
+        prev = None
+        try:
+            for _ in range(self.run + 1):
+                try:
+                    n, x = next(rd)
+                except (StopIteration, av.AVError):
+                    break
+                if n > last:
+                    break
+                if prev is None or n != prev[0] + 1 or n not in pos:
+                    run, steps = [(n, x)], []
+                    prev = (n, x)
+                    continue
+                E = torch.from_numpy(np.asarray(cells[pos[n]], dtype=np.float32))
+                s = float(E.max())
+                strict = s < 0.2
+                a = prev[1]
+                Ep = E
+                if strict and len(run) > 1 and rng.random() < self.p_far:
+                    j = rng.randrange(len(run) - 1)
+                    a = run[j][1]
+                    Ep = E + sum(steps[j:])
+                keep = self.p_dup if s < T_LO else self.p_undecided if s <= T_HI else self.p_weak if s < 8 else self.p_strong
+                if rng.random() < keep:
+                    H, W = x.shape[-2:]
+                    gh, gw = -(-H // 16), -(-W // 16)
+                    if tuple(Ep.shape) != (gh, gw):
+                        Ep = F.adaptive_max_pool2d(Ep[None, None], (gh, gw))[0, 0] if Ep.shape[0] >= gh else F.interpolate(Ep[None, None], size=(gh, gw), mode="nearest")[0, 0]
+                    yield dict(a=a, b=x, e=Ep.to(torch.float16))
+                if strict:
+                    run.append((n, x)); steps.append(E)
+                    run, steps = run[-5:], steps[-4:]
+                else:
+                    run, steps = [(n, x)], []
+                prev = (n, x)
+        finally:
+            rd.close()
