@@ -131,3 +131,13 @@ Frames and videos are not part of this repository; `data/meta/` holds the video 
 the second frame and the master change strength (plus its local, low-frequency and chroma components).
 Segment times are in `data/meta/plan.jsonl`, the show-level split in `data/meta/videos.json`.
 Duplicate: strength < 0.35. Changed: strength > 2.5. The per-encode refinement is recomputed from the frames.
+
+## License and credit
+
+- Code (`dedup/`, `scripts/`, `train*.py`): GNU AGPL v3.0, see [LICENSE](LICENSE).
+- Weights, labels and documentation (`weights/`, `data/labels/`, `data/meta/`, the `.md` files):
+  CC BY-SA 4.0, see [LICENSE-CC-BY-SA-4.0](LICENSE-CC-BY-SA-4.0).
+
+If you use, redistribute or build on any of it, credit it as
+**DedupNet by NevermindNilas, https://github.com/NevermindNilas/anime-dedup**, say whether you changed it, and keep
+derived code under the AGPL-3.0 and adapted weights or labels under CC BY-SA 4.0. Details are in [NOTICE](NOTICE).
