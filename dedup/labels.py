@@ -103,7 +103,7 @@ def final_maps(cells: np.ndarray, idx: np.ndarray) -> np.ndarray:
 # EncodeAware walks an encode's pairs in order and marks both situations as undecided for that encode.
 U_VALUE = 1.0          # written into cells that are undecided for this encode (between T_LO and T_HI)
 SHOWN_FRAC = 0.4       # an encode "shows" a master change when its own RMS difference reaches this share of it
-PEND_AGE = 3           # pairs an unshown change stays pending
+PEND_AGE = 3           # pairs after a master change in which a late / partial arrival is possible
 ARRIVE_MIN = 2.0       # smallest encode RMS difference that counts as a late arrival
 
 
@@ -128,30 +128,36 @@ def to_grid(m: torch.Tensor, gh: int, gw: int) -> torch.Tensor:
 
 
 class EncodeAware:
+    """Per-encode label refinement, fed with the pairs of one encode in order.
+
+    1. Unshown change: a cell the master marks changed while this encode's own difference there stays below
+       SHOWN_FRAC of it -> undecided (the encoder skipped or postponed the update).
+    2. Late or partial arrival: a cell the master does NOT mark changed in this pair, but did within the previous
+       PEND_AGE pairs, where this encode's own difference reaches ARRIVE_MIN -> undecided (part of that earlier
+       change is being delivered now; the picture visibly changes in this encode).
+    Differences in cells with no recent master change are compression noise and keep their duplicate label.
+    """
+
     def __init__(self):
-        self.pend = None
-        self.age = None
+        self.hist = []
 
     def reset(self):
-        self.pend = None
+        self.hist = []
 
     def step(self, m: torch.Tensor, r: torch.Tensor) -> torch.Tensor:
         """m: master strength map on the encode's grid, r: encode_rms of the same pair. Returns the refined map."""
-        if self.pend is None or self.pend.shape != m.shape:
-            self.pend = torch.zeros_like(m); self.age = torch.zeros_like(m)
+        if self.hist and self.hist[0].shape != m.shape:
+            self.hist = []
         out = m.clone()
         chg = m > T_HI
         unshown = chg & (r < SHOWN_FRAC * m.clamp(max=8.0))
         out[unshown] = U_VALUE
-        # a late arrival must itself be a visible change in this encode (>= ARRIVE_MIN RMS), not ordinary noise
-        arr = (self.pend > 0) & ~chg & (r >= SHOWN_FRAC * self.pend.clamp(max=8.0)) & (r >= ARRIVE_MIN)
-        out[arr] = torch.maximum(out[arr], torch.full_like(out[arr], U_VALUE))
-        self.pend[arr] = 0
-        self.age += 1
-        self.pend[self.age > PEND_AGE] = 0
-        newp = F.max_pool2d(torch.where(unshown, m, torch.zeros_like(m))[None, None], 3, 1, 1)[0, 0]
-        self.age = torch.where(newp > 0, torch.zeros_like(self.age), self.age)
-        self.pend = torch.where(newp > 0, newp, self.pend)
+        if self.hist:
+            recent = torch.stack(self.hist).amax(0)
+            arr = recent & ~chg & (r >= ARRIVE_MIN)
+            out[arr] = torch.maximum(out[arr], torch.full_like(out[arr], U_VALUE))
+        self.hist.append(F.max_pool2d(chg[None, None].float(), 3, 1, 1)[0, 0] > 0)
+        self.hist = self.hist[-PEND_AGE:]
         return out
 
 

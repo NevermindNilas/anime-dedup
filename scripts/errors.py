@@ -14,16 +14,16 @@ from dedup.evaluate import native_frames
 from dedup.video import to_work_u8
 ap = argparse.ArgumentParser(); ap.add_argument("tag"); ap.add_argument("--show", type=int, default=0); ap.add_argument("--out", default="errors.png")
 ap.add_argument("--kind", default="miss"); ap.add_argument("--tier", default=""); ap.add_argument("--gain", type=float, default=12); ap.add_argument("--seed", type=int, default=0)
-ap.add_argument("--smin", type=float, default=0); ap.add_argument("--smax", type=float, default=1e9)
+ap.add_argument("--thr", type=float, default=0.0); ap.add_argument("--smin", type=float, default=0); ap.add_argument("--smax", type=float, default=1e9)
 a = ap.parse_args()
 rows = []; tot = {}
 for f in sorted(glob.glob(f"data/scores/{a.tag}/*.npz")):
     vid, seg, enc = Path(f).stem.split(".", 2); z = np.load(f); t = ENC2TIER.get(enc, "?")
     s, lg = z["strength"], z["logit"]
-    c = tot.setdefault(t, np.zeros(4, int)); c += [int((s > T_HI).sum()), int(((s > T_HI) & (lg <= 0)).sum()), int((s < T_LO).sum()), int(((s < T_LO) & (lg > 0)).sum())]
+    c = tot.setdefault(t, np.zeros(4, int)); c += [int((s > T_HI).sum()), int(((s > T_HI) & (lg <= a.thr)).sum()), int((s < T_LO).sum()), int(((s < T_LO) & (lg > a.thr)).sum())]
     for n, si, li in zip(z["n"], s, lg):
-        if si > T_HI and li <= 0: rows.append(("miss", t, vid, seg, enc, int(n), float(si), float(li)))
-        if si < T_LO and li > 0: rows.append(("false", t, vid, seg, enc, int(n), float(si), float(li)))
+        if si > T_HI and li <= a.thr: rows.append(("miss", t, vid, seg, enc, int(n), float(si), float(li)))
+        if si < T_LO and li > a.thr: rows.append(("false", t, vid, seg, enc, int(n), float(si), float(li)))
 for t, c in tot.items(): print(f"{t:8s} changed {c[0]:7d} missed {c[1]:5d} ({100 * c[1] / max(c[0], 1):.2f}%)   dup {c[2]:7d} false {c[3]:5d} ({100 * c[3] / max(c[2], 1):.2f}%)")
 import collections
 for kind in ("miss", "false"):
