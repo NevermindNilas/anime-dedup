@@ -25,7 +25,7 @@ def load(tags):
     tags = tags.split(","); D = {}
     for f in sorted(glob.glob(f"data/scores/{tags[0]}/*.npz")):
         vid, seg, enc = Path(f).stem.split(".", 2); t = ENC2TIER.get(enc)
-        if t is None: continue
+        if t is None or (EX and Path(f).name.startswith(EX)): continue
         z = dict(np.load(f)); ok = True
         for other in tags[1:]:
             g = Path(f"data/scores/{other}") / Path(f).name
@@ -59,8 +59,8 @@ def tune(name, D):
         if min(k, d) > best[0]: best = (min(k, d), float(c))
     return best[1]
 
-ap = argparse.ArgumentParser(); ap.add_argument("tag"); ap.add_argument("--tune", default=""); ap.add_argument("--json", default="")
-a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("tag"); ap.add_argument("--tune", default=""); ap.add_argument("--json", default=""); ap.add_argument("--exclude", default="", help="json file whose \"score\" list names segments to leave out, e.g. data/v3/meta/exclude.json")
+a = ap.parse_args(); EX = tuple(json.load(open(a.exclude))["score"]) if a.exclude else ()
 T = load(a.tag); V = load(a.tune) if a.tune else None
 tiers = [t for t in TIER if t in T]
 names = sorted({k for t in T for k in T[t] if k not in ("strength", "master")}, key=lambda k: (k not in ("logit", "chain"), k))

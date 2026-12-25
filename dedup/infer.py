@@ -11,6 +11,7 @@ from __future__ import annotations
 import torch
 
 from .model import DedupNet
+from .model_v3 import DedupNetV3, fuse
 from .video import to_work
 
 
@@ -18,8 +19,14 @@ class AnimeDedup:
     def __init__(self, weights: str, device: str | torch.device = "cuda", half: bool = True):
         ck = torch.load(weights, map_location="cpu")
         a = ck["args"]
-        self.model = DedupNet(tuple(int(x) for x in a["width"].split(",")), tuple(int(x) for x in a["blocks"].split(",")))
-        self.model.load_state_dict(ck["model"])
+        width, blocks = [tuple(int(x) for x in a[k].split(",")) for k in ("width", "blocks")]
+        if a.get("arch") == "v3":                      # dedup/fast.py runs these weights in one CUDA kernel, several times faster
+            net = DedupNetV3(width, blocks, head=a["head"], ctx=a["ctx"])
+            net.load_state_dict(ck["model"])
+            self.model = fuse(net)
+        else:
+            self.model = DedupNet(width, blocks)
+            self.model.load_state_dict(ck["model"])
         self.device = torch.device(device)
         self.half = half and self.device.type == "cuda"
         self.model = self.model.eval().to(self.device).to(memory_format=torch.channels_last)
@@ -33,7 +40,7 @@ class AnimeDedup:
             frame = frame[None]
         frame = frame.to(self.device)[:, :3]
         if frame.is_floating_point():
-            x = to_work(frame.float()).mul_(255.0)
+            x = to_work(frame.float()) * 255.0                 # a new tensor: small float32 frames reach this line as the caller's own memory
         else:
             x = to_work(frame.float())
         # match training, where working-resolution frames are 8-bit

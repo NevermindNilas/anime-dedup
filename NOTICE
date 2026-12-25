@@ -3,12 +3,12 @@ Copyright (C) 2026 NevermindNilas
 https://github.com/NevermindNilas/anime-dedup
 
 Code
-  Everything under dedup/ and scripts/, plus train.py, train_gpu.py and train_full.py, is licensed under the
-  GNU Affero General Public License, version 3 (SPDX: AGPL-3.0-only). Full text: LICENSE.
+  Everything under dedup/, cuda/, scripts/ and tests/, plus train.py, train_gpu.py, train_full.py and train_v3.py,
+  is licensed under the GNU Affero General Public License, version 3 (SPDX: AGPL-3.0-only). Full text: LICENSE.
 
 Model weights, labels and documentation
-  weights/ (the .pt and .onnx files), data/labels/, data/meta/, README.md and COMPARISON.md are licensed under
-  Creative Commons Attribution-ShareAlike 4.0 International (SPDX: CC-BY-SA-4.0). Full text: LICENSE-CC-BY-SA-4.0.
+  weights/ (the .pt, .pth and .onnx files), data/labels/, data/meta/, data/v3/, README.md and COMPARISON.md are
+  licensed under Creative Commons Attribution-ShareAlike 4.0 International (SPDX: CC-BY-SA-4.0). Full text: LICENSE-CC-BY-SA-4.0.
 
 How to credit
   Wherever you use, redistribute or build on the code, the weights or the labels, keep this file and state:
@@ -20,5 +20,5 @@ Third-party material
   dedup/baselines.py re-implements published duplicate-detection methods for comparison only: FFmpeg mpdecimate
   and freezedetect, VIVTC VDecimate, TheAnimeScripter's detectors, the RIFE and RIFE-ncnn skip tests, DDFI, and
   the linear classifier of Chen et al. (ECCV 2022). No source code of those projects is included.
-  No video frames are distributed. The video ids in data/meta/ point to works owned by their rights holders;
+  No video frames are distributed. The video ids in data/meta/ and data/v3/meta/ point to works owned by their rights holders;
   these licences cover only the material created for this project.

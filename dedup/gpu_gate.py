@@ -179,7 +179,7 @@ class Slice:
                     os.remove(ticket)
                 except OSError:
                     pass
-            self.held = True
+        self.held = True
         self.t = time.time()
         self.waited += self.t - t
 

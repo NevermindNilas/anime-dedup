@@ -1,0 +1,168 @@
+test|advanced_medicine_magic|e.g. 【ティザーPV】27年7月放送！｜TVアニメ『高度に発達した医学は魔法と区別がつかない』
+test|akuyaku_ojisan|e.g. TVアニメ『悪役令嬢転生おじさん』｜第1話「おじさん、悪役令嬢になる」無料配信
+test|alya_russian|e.g. Alya Sometimes Hides Her Feelings in Russian Episode 1 Full English Dub
+test|arcanadea|e.g. ARCANADEA | Official Trailer | Crunchyroll
+test|arknights|e.g. Arknights EP - When Summer's Gone
+test|classroom_of_the_elite|e.g. TVアニメ「ようこそ実力至上主義の教室へ４th Season 2年生編1学期」ノンクレジットオープニング映像
+test|devils_crest|e.g. アニメ 『デモンズ・クレスト』ノンクレジットオープニング Ado「シンカ」／"Devils' Crest"OP Movie ”Shinka” by Ado
+test|exiled_heavy_knight|e.g. He Went From Asshole To Hero | The Exiled Heavy Knight
+test|hunter_x_hunter|e.g. Owned, puppet. | Hunter X Hunter: Phantom Rouge
+test|kekkaishi_ichirinka|e.g. 【結界師の一輪華】キャラクターPV「式神」CV木村太飛 M・A・O 田向結月【2027年1月放送開始】
+test|keroro|e.g. 『新劇場版☆ケロロ軍曹 復活して速攻地球滅亡の危機であります！』本編冒頭映像│6月26日公開！
+test|laid_off_cheat_mage|e.g. This is What Peak Male Performance Looks Like | The Laid-Off Cheat-Granting Mage
+test|now_that_we_draw|e.g. Now That We Draw | Official Trailer | Crunchyroll
+test|osomatsu_san|e.g. 【新作】超ショートアニメ第1話「お月見」
+test|paris_ni_saku_etoile|e.g. 【2027年2月26日(金)発売】『パリに咲くエトワール』Blu-ray&DVD 発売告知PV
+test|patlabor|e.g. 『機動警察パトレイバー EZY』　File 3 本予告　60秒
+test|perrine_monogatari|e.g. 「ペリーヌ物語」HDリマスター版＜第11話＞　「ペリーヌ物語 COMPACT Blu-rayボックス」発売記念期間限定配信
+test|pokemon|e.g. A Pikachu Paradise! | Pokémon: Indigo League | Official Clip
+test|red_river|e.g. We're Going To Spend The Rest of Our Lives Together Forever | Red River
+test|shinigami_yasashii_uso|e.g. 死神の優しい嘘 ── 少女と死神、最後の寄り道。｜オリジナルアニメMV
+test|takopi|e.g. 【本編冒頭約13分公開】映画『タコピーの原罪 -ありがとう、また明日-』/ 絶賛公開中!!
+test|the_fable|e.g. TVアニメ『ザ・ファブル』第2期 本PV vol.2【2027年1月9日（土）より毎週土曜24時55分から日本テレビ系にて順次全国放送──‼︎】
+test|tougen_anki|e.g. Introducing Hayate Todoroki! | Tougen Anki Season 2 | Clip | Netflix Anime
+test|vermilion_mask|e.g. Peru Puts On the Mask of the War God | The Vermilion Mask
+test|virgin_punk|e.g. 梅津泰臣×シャフト オリジナルアニメーションシリーズ『ヴァージン・パンク』PV｜第1弾 2025年初夏公開
+test|wind_breaker|e.g. TVアニメ「WIND BREAKER」本PV | 2024.04.04 ON AIR
+test|world_trigger|e.g. World Trigger - Third Season | Ending Theme | Ungai Dōkei
+train|accel_world|e.g. We're playing the long game, Haruyuki. | Accel World
+train|aikatsu|e.g. 【公式】『アイカツスターズ！』第47話「香澄姉妹、対決！」【期間限定配信】
+train|akane_banashi|e.g. Akane Receives Issho Arakawa's... Praise? | Akane-banashi | Clip | Netflix Anime
+train|anemos_kibou_no_hana|e.g. アネモス〜希望の花〜｜オリジナルアニメーションMV
+train|aoashi|e.g. The Pass Nobody Else Would Risk | Aoashi Season 2
+train|apothecary_diaries|e.g. In a Poison Drinking Competition and My Opponent is Maomao | The Apothecary Diaries Season 3
+train|assassination_classroom|e.g. 【本編冒頭映像】『劇場版「暗殺教室」みんなの時間』大ヒット公開中‼
+train|attack_on_titan|e.g. Full Anime | “Attack on Titan” Season 1 Ep.1 (English Dub)
+train|baan|e.g. Bâan (2025) | Anime Short Film by Gigguk
+train|bang_dream|e.g. Morfonica×佐藤純一(fhána)『The Circle Of Butterflies』アニメーションMV（フルサイズver.）【アーティストタイアップ楽曲】
+train|best_assassin_noble|e.g. TVアニメ『世界最高の暗殺者、異世界貴族に転生する Season2』メインPV第2弾｜2027年1月13日放送開始！
+train|black_clover|e.g. Mereoleona Becomes Fire Incarnate | Black Clover Second Season
+train|black_torch|e.g. BLACK TORCH Episode 1 Full English SUB/DUB | The Future Is in Our Hands
+train|bleach|e.g. Hype Moments From This Season | BLEACH: Thousand-Year Blood War - The Calamity | Netflix Anime
+train|blue_archive|e.g. 【ブルアカTVアニメ】第1話「アビドス高等学校 廃校対策委員会」
+train|blue_box|e.g. Blue Box Season 2 | Special Trailer | Netflix Anime
+train|bobobo|e.g. Bobobo-bo Bo-bobo | Opening Theme | Summer Weekend Splash
+train|books_tax_money|e.g. TVアニメ「税金で買った本」ティザーPV
+train|boukyaku_battery|e.g. Mrs. GREEN APPLE「ライラック」MV - TVアニメ『忘却バッテリー』Ver. -
+train|bride_barrier_master|e.g. Bride of the Barrier Master | Official Trailer | Netflix Anime
+train|busu_ni_hanataba|e.g. TVアニメ『ブスに花束を。』本PV｜2025年7月4日（金）放送開始
+train|captain_tsubasa|e.g. This kid's got moves! ⚽ | Captain Tsubasa
+train|cat_and_dragon|e.g. TVアニメ『猫と竜』第1期 第1話「猫と竜」【アニメ本編無料公開！】
+train|chainsaw_man|e.g. Chainsaw Man | OFFICIAL TRAILER
+train|chi_fuyo|e.g. TVアニメ『チー付与』ノンクレジットエンディング映像／Luov「ロールプレイングライフ」
+train|dead_account|e.g. TVアニメ『デッドアカウント』ノンクレジットED映像｜テレビ朝日系全国24局ネットにて毎週土曜夜11時30分～放送中!!
+train|demon_slayer|e.g. Demon Slayer: Kimetsu no Yaiba Infinity Castle | Dub Trailer | Crunchyroll
+train|detective_already_dead|e.g. Siesta Throws Kimihiko and Calls It a Plan | The Detective Is Already Dead Season 2
+train|digimon|e.g. Digimon Adventure | Tema de Apertura | Doblaje al Español | Fin de Semana Retro
+train|dr_stone|e.g. ＴＶアニメ 「Ｄｒ．ＳＴＯＮＥ」 第1話“ＳＴＯＮＥ ＷＯＲＬＤ”
+train|dragon_ball|e.g. An Ordinary Day for Goku | Dragon Ball Super: Beerus | Clip | Netflix Anime
+train|dreamland|e.g. A Blast So Powerful It Took Him OUT of a Coma | Dreamland
+train|eureka_everica|e.g. TVアニメ『二十世紀電氣目録-ユーレカ・エヴリカ-』キャラクターロングPV
+train|evangelion|e.g. Stopping an Angel's Descent | EVANGELION: 2.22 YOU CAN (NOT) ADVANCE. | Clip | Netflix Anime
+train|final_thing_villainess|e.g. May I Ask For One Final Thing? Episode 1 Full SUB/DUB
+train|fledgling_demon_lord|e.g. The Fledgling Demon Lord's Starter Shop | Official Trailer | Crunchyroll
+train|fool_night|e.g. Fool Night | "Shake! spit out" by Tempalay | Music Video | Netflix Anime
+train|free|e.g. 冒頭シーン特別公開！「劇場版 Free!-Road to the World-夢」
+train|fushigi_akujo|e.g. TVアニメ『ふつつかな悪女ではございますが ～雛宮蝶鼠とりかえ伝～』ノンクレジットオープニングムービー／オープニングテーマ：milet「Sunny」
+train|fx_senshi_kurumi|e.g. TVアニメ「FX戦士くるみちゃん」スペシャルED「$・¥・€ 〜Death Hardcore Remix〜」
+train|gachiakuta|e.g. Gachiakuta Season 2 | Official Trailer | Crunchyroll
+train|ghost_of_tsushima_anime|e.g. アニメ「Ghost of Tsushima 冥人奇譚」ティザーPV: 冥人、推参
+train|ginguiser|e.g. 1977 超合体魔術ロボギンガイザー（OP）
+train|gintama|e.g. 【真の本編冒頭映像】『新劇場版 銀魂 -吉原大炎上-』
+train|gnosia|e.g. TVアニメ『グノーシア』本PV｜2025年10月11日(土)24:00～放送開始
+train|grotesqqque|e.g. GROTESQQQUE | Official Trailer | Netflix Anime
+train|gundam_seed|e.g. Official Trailer | "MOBILE SUIT GUNDAM SEED FREEDOM ZERO"
+train|hey_bunboo|e.g. 1985 へーい！ブンブー（OP）
+train|hibi_meshi_umashi|e.g. TVアニメ「日々は過ぎれど飯うまし」本PV｜2025年4月12日(土)より各局にて放送開始！
+train|hibike_euphonium|e.g. TRUE/北宇治高校吹奏楽部「ReCoda(The Final Movie Ver.)」Animation MV【『最終楽章 響け！ユーフォニアム』後編主題歌】
+train|hikaru_no_go|e.g. We all agree he deserved that... right? #hikarunogo
+train|hirayasumi|e.g. Hirayasumi | Official Trailer | Netflix Anime
+train|hokusai_kakinagure|e.g. 【アニメーションMV】かきなぐれ ／ 葛飾北斎
+train|hotaru_no_yomeiri|e.g. TVアニメ「ホタルの嫁入り」ノンクレジットOP映像｜iri「Period」
+train|i_tsushima|e.g. 【第1~6話一挙配信！】TVアニメ「俺、つしま」｜公式アニメ [I, Tsushima]
+train|inept_villainess|e.g. Though I Am an Inept Villainess | 2nd Cour Main Trailer [ENG SUB] | Premieres January 10, 2027
+train|isekai_cheat_levelup|e.g. TVアニメ『異世界でチート能力を手にした俺は、現実世界をも無双する ～レベルアップは人生を変えた～ 2nd Season』 PV第2弾 | 2027年1月12日より放送開始
+train|isshiki_san|e.g. Isshiki-san Wants to Know Love | Official Trailer | Crunchyroll
+train|jojo|e.g. A Mysterious Attacker! | STEEL BALL RUN JoJo's Bizarre Adventure | Clip | Netflix Anime
+train|jujutsu_kaisen|e.g. JUJUTSU KAISEN Episode 1 Full English Dub | Ryomen Sukuna
+train|kaiju_girl_caramelise|e.g. KAIJU GIRL CARAMELISE Episode 1 SUB/DUB | The Kaiju Girl Appears in Tokyo
+train|kaoru_hana|e.g. 汐れいら / ハレの日に【Official Music Video】TVアニメ『薫る花は凛と咲く』ver.
+train|kept_man_princess_knight|e.g. The Kept Man of the Princess Knight | Official Trailer | Crunchyroll
+train|kill_ao|e.g. TVアニメ『キルアオ』ノンクレジットオープニング映像｜aespa「ATTITUDE」
+train|kimi_ga_shinu_made|e.g. TVアニメ『きみが死ぬまで恋をしたい』ノンクレジットオープニング映像｜ReoNa「Amore」
+train|kingdom|e.g. TVアニメ「キングダム」第6シリーズ：ノンクレジットED/友成空「咆哮」
+train|kininatteru_hito|e.g. TVアニメ『気になってる人が男じゃなかった』本PV | 2027.01.08 ON AIR
+train|kitaro|e.g. 映画『鬼太郎誕生 ゲゲゲの謎』本編映像（冒頭シーン）
+train|koe_no_katachi|e.g. 映画『聲の形』 10周年記念 再上映＆Dolby Cinema上映決定PV
+train|level_robo_chika|e.g. オリジナルアニメーション「レベルロボチカ」ティザーPV／Trailer【2027 ON AIR】
+train|looking_for_zombie|e.g. Senior Ninja Squad Wasn't Ready for a Good Zombie | # I'm Looking For a Zombie
+train|lost_adventurer_license|e.g. I Lost My Adventurer's License | Official Trailer | Crunchyroll
+train|love_live_nijigasaki|e.g. 【冒頭映像5分公開！】映画『ラブライブ！虹ヶ咲学園スクールアイドル同好会 完結編 第2章』
+train|lv999_villager|e.g. TVアニメ『LV999の村人』ノンクレジットオープニング｜藍月なくる&棗いつき「Not a Hero」
+train|magic_knight_rayearth|e.g. "I Summoned You Here To Kill Me" | Magic Knight Rayearth
+train|magical_doremi|e.g. Magical DoReMi | Tema de Apertura | Doblaje al Español | Fin de Semana Retro
+train|mahoutsukai_reimeiki|e.g. TVアニメ『魔法使い黎明期』ノンクレジットオープニング映像|オープニングテーマ：fripSide「dawn of infinity」
+train|mao|e.g. 【OP映像】TVアニメ『MAO』第2クールノンクレジットオープニング｜TV Anime MAO Part 2 Opening｜20th Century「僕らが上書きする世界」
+train|marriagetoxin|e.g. MARRIAGETOXIN Season 2 | Official Trailer | Crunchyroll
+train|middle_aged_sage|e.g. The Diary of a Middle-Aged Sage's Carefree Life in Another World | Official Trailer | Crunchyroll
+train|monogatari|e.g. 『業物語 かれんオウガ』 第2弾PV｜〈物語〉シリーズ オフ&モンスターシーズン
+train|monster_strike|e.g. 第1話「終わりの始まり」【モンストアニメ公式】
+train|multi_mind_mayhem|e.g. Multi-mind Mayhem | Official Trailer | Crunchyroll
+train|my_dress_up_darling|e.g. My Dress-Up Darling | Official Trailer | Crunchyroll
+train|my_happy_marriage|e.g. Miyo's Married Life | My Happy Marriage Special Episodes | Clip | Netflix Anime
+train|my_hero_academia|e.g. Koichi Haimawari -Crawl to Hero- | My Hero Academia: Vigilantes
+train|naruto|e.g. They don't need your chakra armor 😤 | Naruto the Movie: Ninja Clash in the Land of Snow
+train|new_prince_of_tennis|e.g. 「新テニスの王子様 U-17 WORLD CUP 決勝メンバー決定戦」Blu-ray BOX & DVD BOX 発売告知PV
+train|nige_jouzu|e.g. TVアニメ『逃げ上手の若君』第二期ノンクレジットオープニングムービー(歌詞有)｜中島健人「鬼事」
+train|one_piece|e.g. Conqueror's Haki Unleashed! | ONE PIECE Whole Cake Island Arc | Clip | Netflix Anime
+train|one_punch_man|e.g. 『ワンパンマン』第3期 Blu-ray & DVD 1 収録OVA 3 #01「サイタマとサイタマが壊したおもちゃ」チラ見せ映像
+train|psyren|e.g. Amamiya Didn’t Need Backup | PSYREN
+train|ramparts_of_ice|e.g. Bottled-Up Emotions | The Ramparts of Ice | Clip | Netflix Anime
+train|reincarnated_elf_mage|e.g. The Reincarnated Elf Left on a Journey to Master His Magic | Official Trailer | Crunchyroll
+train|romelia_war_chronicle|e.g. Blessing Your Feed With Bed Head Romelia | Romelia War Chronicle
+train|romeo_blue_sky|e.g. 「ロミオの青い空」HDリマスター版＜第15話＞　「ロミオの青い空 COMPACT Blu-rayボックス」発売記念期間限定配信
+train|sailor_moon|e.g. Usagi Comforts Mamoru | Pretty Guardian Sailor Moon Eternal The Movie | Clip | Netflix Anime
+train|sakamoto_days|e.g. SAKAMOTO DAYS Season 2 | Official Trailer | Netflix Anime
+train|sakugan|e.g. SAKUGAN Episode 1 English Dub | FATHERS & DAUGHTERS
+train|secret_saint|e.g. Kurtis Really Needs to Work on His Wording | A Tale of the Secret Saint
+train|seishun_buta_yarou|e.g. 劇場アニメ「青春ブタ野郎はディアフレンドの夢を見ない」本編冒頭映像｜10月16日(金)公開
+train|seitokai_ana|e.g. TVアニメ『生徒会にも穴はある！』ノンクレジットED映像｜ナナヲアカリ「ぴ」
+train|shangri_la_frontier|e.g. TVアニメ『シャングリラ・フロンティア』3rd Season メインPV｜1月10日放送開始｜OP：ポルノグラフィティ「THE WAY OF THE WOLF」
+train|shelter|e.g. Shelter
+train|shikanoko|e.g. TVアニメ「しかのこのこのここしたんたん」ノンクレジットオープニング映像『シカ色デイズ』
+train|spice_and_wolf|e.g. 【主題歌解禁】TVアニメ『狼と香辛料 MERCHANT MEETS THE WISE WOLF』第2期 本予告／2027.01.13 24:00～ ON AIR
+train|sss_class_hunter|e.g. TVアニメ『死して生きるSSS級ハンター』本PV｜2027年1月6日放送開始
+train|star_gate|e.g. Star Gate | Official Trailer | Crunchyroll
+train|super_kaguya_hime|e.g. 【本編冒頭映像5分42秒公開】劇中歌「Remember」yuigot / 月見ヤチヨ (cv.早見沙織)【映画『超かぐや姫！』】
+train|sword_saint_master|e.g. My Sword Saint Master Is Too Cute to Live With! | Official Trailer | Crunchyroll
+train|taimaroku|e.g. 映画『退魔録』常軌を逸した儀式から始まる冒頭映像解禁！｜2027年1月22日(金)公開
+train|tales_of_matsurika|e.g. Tales of Matsurika: The Girl Who Never Forgets | Official Trailer | Crunchyroll
+train|true_saint_banished|e.g. Because I, the True Saint, was Banished, that Country is Done For! | Official Trailer | Crunchyroll
+train|uchi_no_otouto|e.g. Please Excuse My Younger Brothers Episode 1 | Welcome to the Narita Family
+train|uma_musume|e.g. アニメ『うまゆる ぷりてぃ～ぐれい』第1話「鉄板ギラギラ！仁義なき屋台戦争」
+train|uncle_obsession|e.g. Two Grown Men in a Toy Store Should Not Talk to Children | Uncle's Obsession with Cute Things
+train|violet_evergarden|e.g. Violet Crosses a Lake | Violet Evergarden | Clip | Netflix Anime
+train|votoms|e.g. 『装甲騎兵ボトムズ 灰色の魔女』本編冒頭9分 11.20劇場公開［イヤホン推奨］
+train|wild_last_boss|e.g. GOOD GRIEF, HE'S NAKED! | A Wild Last Boss Appeared!
+train|witch_hat_atelier|e.g. 【ノンクレジットOP】TVアニメ「とんがり帽子のアトリエ」ノンクレジットオープニング映像｜Eve「風のアンセム」feat. suis from ヨルシカ
+train|witch_love_potion|e.g. Now That I've Calmed Down, Will You Marry Me? | Witch Love Potion!
+train|witch_on_the_holy_night|e.g. Witch on the Holy Night | Dub Trailer | Only in Theatres January 29
+train|within_the_tale_liquid|e.g. Liquid【オリジナルアニメMV】 — Within The Tale
+train|wound_and_bandage|e.g. Wound & Bandage | Official Trailer | Crunchyroll
+train|yamato|e.g. 『宇宙戦艦ヤマト 完結編ゼロ 無限航路』制作決定特報映像
+train|yofukashi|e.g. TVアニメ『よふかしのうた』ノンクレジットOP 【Creepy Nuts「堕天」】| 毎週木曜日24時55分からフジテレビ"ノイタミナ"ほかにて放送中！
+train|yokai_watch|e.g. 【妖怪ウォッチアニメ】完全公開！！伝説の第1話
+train|youjo_senki|e.g. TVアニメ『幼女戦記Ⅱ』ノンクレジットOP映像｜MYTH & ROID「Why? RED induction」
+val|fate|e.g. TVアニメ『Fate/strange Fake』ノンクレジットオープニングアニメーション｜「PROVANT」SawanoHiroyuki[nZk]:Jean-Ken Johnny & TAKUMA
+val|firefly_wedding|e.g. Firefly Wedding Episode 1 SUB | An Unwanted Repayment (LIMITED TIME)
+val|frieren|e.g. 『葬送のフリーレン』第2期 本PV／OPテーマ：「lulu.」Mrs. GREEN APPLE／2026年1月16日(金)放送開始／日本テレビ系
+val|girls_und_panzer|e.g. 『ガールズ＆パンツァー 最終章』第2話 本編冒頭映像
+val|guilty_crown|e.g. EGOIST『Planetes』Music Video（OVA『ギルティクラウン』主題歌）
+val|honzuki_no_gekokujou|e.g. アニメ『本好きの下剋上 領主の養女』PV第3弾〈改〉
+val|loser_ranger|e.g. TVアニメ『戦隊大失格』ノンクレジットOPムービー｜TBS系全国28局ネットにて毎週日曜午後4時30分から放送中／ディズニープラスにて毎週日曜17:00より配信中
+val|mashle|e.g. MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc | Dub Trailer
+val|puparia|e.g. PUPARIA
+val|reborn_space_mercenary|e.g. The Maidroid Guilt-Trips Hiro Into Her Free Trial | Reborn as a Space Mercenary
+val|tezuka_girl_warrior|e.g. 美少女ブームの渦中、手塚が描く少女戦士「プライム・ローズ」【おさむーびー】
+val|toushin_tenseiki|e.g. 『闘神転生記』超特報PV ｜ 2027年 アニメ化決定
+val|worlds_strongest_witch|e.g. "Gambling Is So Much Fun” | The World's Strongest Witch

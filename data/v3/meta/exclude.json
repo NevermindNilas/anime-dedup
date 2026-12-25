@@ -1,0 +1,18 @@
+{
+ "train": [
+  "c67T_cUNykc",
+  "z_o_Me1wNcE",
+  "1__lAvsdai8",
+  "C2xa1Yn_Nbc",
+  "Ex9LrBK-7hk",
+  "AWEm4tA2hMc/s1",
+  "6Qo5gMyltwE/s0"
+ ],
+ "score": [
+  "KHuSO_1661A.s0",
+  "A1wXQVJn5z4.s0",
+  "A1wXQVJn5z4.s1",
+  "LeMR9nkaM_w"
+ ],
+ "why": "shows that are in training and in a held-out split under two titles (Kekkaishi no Ichirinka = Bride of the Barrier Master, Chi-Fuyo = The Laid-Off Cheat-Granting Mage, Hotaru no Yomeiri = Firefly Wedding), and two segments with truncated downloads"
+}

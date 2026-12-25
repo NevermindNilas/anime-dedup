@@ -9,3 +9,11 @@ __pycache__/
 *.pyc
 *.log
 gpu_share.local.json
+
+# v3: downloaded frames, labels' work files, experiments and built kernels
+data/v3/seg/
+data/v3/scores/
+data/v3/exp/
+data/v3/meta/batches/
+data/v3/meta/*.stop
+cuda/lib/
